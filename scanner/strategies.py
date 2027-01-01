@@ -3,6 +3,8 @@
 STRATEGY 1 · IPO LAUNCHPAD   catch the first big run of a real NSE IPO
 STRATEGY 2 · SAFE HARVEST    same stocks, stricter filters, half booked at +5%, so most trades end without a loss
                              (tuned on 2025–2026 only; 2022–2024 kept aside as an unseen test)
+STRATEGY 3 · LAUNCHPAD PRO   Strategy 1 only in a rising market and above the IPO price, 1.25% risk
+                             (picked from ~40 variants in tools/research_s3.py)
 
 Both use only facts known on the day of the trade (no hindsight):
   real NSE IPO? · listing-day / first-week-high breakout · liquidity · manipulation-risk score
@@ -47,6 +49,13 @@ STRATS = {
         market="up", need_volume=False, max_above_pivot=0.03, unlock_skip_days=21,
         stop_max=0.08, t1=0.05, t2=0.10, trail_ma=10, time_stop_days=10, time_stop_gain=0.03,
         unlock_exit_gain=0.10, max_hold=40, risk_pct=0.5, max_positions=5, max_position_pct=20),
+    "s3": dict(
+        key="s3", name="Launchpad Pro", short="Strategy 3",
+        idea="Strategy 1, but only when the whole market is rising and the stock is above its IPO price: fewer, better trades.",
+        setups=("listing_high", "first_week"), min_liquidity_cr=5, risk_levels=("Low", "Medium"),
+        market="up", above_ipo=True, need_volume=False, max_above_pivot=0.05, unlock_skip_days=14,
+        stop_max=0.08, t1=0.20, t2=None, trail_ma=20, time_stop_days=15, time_stop_gain=0.05,
+        unlock_exit_gain=0.10, max_hold=60, risk_pct=1.25, max_positions=4, max_position_pct=25),
 }
 
 
@@ -92,7 +101,8 @@ def candidates(con):
                         "liquidity_cr": float(tv.mean() / 1e7) if len(tv) else 0.0,
                         "risk": risk_score(df.iloc[:i + 1])["level"],
                         "mkt_not_down": _market_ok(mk, day, "not_down"), "mkt_up": _market_ok(mk, day, "up"),
-                        "days_to_a90": int((a90 - day).days)})
+                        "days_to_a90": int((a90 - day).days),
+                        "vs_ip": float(c[i] / ip - 1) if ip else None})
     out.sort(key=lambda x: (x["date"], -x["score"]))
     return out, data
 
@@ -114,6 +124,8 @@ def passes(s, S):
         why.append("breakout volume below 1.4x")
     if s["entry"] > s["pivot"] * (1 + S["max_above_pivot"]):
         why.append(f"closed more than {S['max_above_pivot']:.0%} above the pivot (chasing)")
+    if S.get("above_ipo") and not (s.get("vs_ip") is not None and s["vs_ip"] > 0):
+        why.append("below its IPO price")
     if 0 <= s["days_to_a90"] <= S["unlock_skip_days"]:
         why.append(f"90-day anchor unlock in {s['days_to_a90']} days")
     return not why, why
@@ -282,6 +294,8 @@ def todays_plan(results, m, S, capital=START):
                 why.append("Nifty below its 50-day average")
             if S["market"] == "not_down" and m["status"] == "Downtrend":
                 why.append("Nifty in a downtrend")
+            if S.get("above_ipo") and not ((ipo_c.get("vs_issue") or -1) > 0):
+                why.append("below its IPO price" if ipo_c.get("vs_issue") is not None else "IPO price unknown")
             nxt = ipo_c.get("next_unlock_label") or ""
             days = ipo_c.get("next_unlock_days")
             if "other 50%" in nxt and days is not None and 0 <= days <= S["unlock_skip_days"]:

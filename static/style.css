@@ -312,10 +312,8 @@ table.cmp td:first-child{color:var(--muted)}
 .calcbox label:nth-child(2) input{width:70px}
 .calcbox .small{flex-basis:100%}
 /* back navigation */
-.navback{background:transparent;border:1px solid #374151;color:#e5e7eb;padding:6px 11px;white-space:nowrap}
-.navback:hover:not(:disabled){background:#374151}
-.navback:disabled{opacity:.35;cursor:default}
-.chartback{margin-right:12px;align-self:center;white-space:nowrap}
+.navback{background:transparent;border:0;color:#e5e7eb;font-size:20px;line-height:1;padding:4px 8px;margin:0 -8px 0 -8px;border-radius:8px}
+.navback:hover{background:#374151}
 /* automatic daily update banner */
 .autobar{display:flex;gap:10px;align-items:center;background:var(--soft-blue);color:#3730a3;border-radius:10px;padding:8px 14px;margin-bottom:12px;font-size:13px}
 .autobar.done{background:var(--soft-green);color:#166534}
@@ -329,3 +327,7 @@ table.cmp td:first-child{color:var(--muted)}
 .ownnote{margin:6px 0 0;line-height:1.35}
 @media (max-width:700px){.ownbox{grid-column:auto}}
 @media (max-width:1500px){.tab{padding:7px 10px}.goto input{width:200px}}
+.strat .shero.s3{border-top-color:var(--violet)}
+.shero.s3 .stag{color:var(--violet)}
+#view-s3 .step .sn{background:#ede9fe;color:#5b21b6}
+#view-s3 .eqline{stroke:var(--violet)}#view-s3 .eqarea{fill:var(--violet)}

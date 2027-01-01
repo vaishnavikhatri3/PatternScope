@@ -2,7 +2,7 @@
    The ← Back button (top bar and chart header) and the browser's own back button both work. */
 const NAV = {silent: false, n: 0};
 const VIEW_NAME = {scanner: "Scanner", chart: "Chart", trades: "My Trades", backtest: "Backtest",
-                   s1: "Strategy 1", s2: "Strategy 2", learn: "Learn"};
+                   s1: "Strategy 1", s2: "Strategy 2", s3: "Strategy 3", learn: "Learn"};
 const curView = () => ($(".view.active")?.id || "view-scanner").replace("view-", "");
 
 function navPush(state, hash, y = window.scrollY) {
@@ -59,22 +59,17 @@ function navButtons() {
   const st = history.state || {};
   const can = (st.n || 0) > 0;
   const b = $("#navBack");
-  b.disabled = !can;
-  b.title = can ? `Back to ${st.from || "the previous page"}` : "Nothing to go back to";
-  const cb = $("#chartBack");
-  if (cb) { cb.classList.toggle("hidden", !can); cb.textContent = `← Back${st.from ? " to " + st.from : ""}`; }
+  b.classList.toggle("hidden", !can);                    // nothing to go back to on the landing page
+  b.title = `Back to ${st.from || "the previous page"}`;
+  b.setAttribute("aria-label", b.title);
 }
 
 /* buttons */
 (function () {
   const b = document.createElement("button");
-  b.id = "navBack"; b.className = "navback"; b.textContent = "← Back"; b.disabled = true;
+  b.id = "navBack"; b.className = "navback hidden"; b.textContent = "←";
   b.onclick = () => history.back();
-  $(".top nav").before(b);
-  const cb = document.createElement("button");
-  cb.id = "chartBack"; cb.className = "chartback hidden";
-  cb.onclick = () => history.back();
-  $(".stockhead")?.prepend(cb);
+  $(".top").prepend(b);
 })();
 
 /* first load: open what the address says (#s1, #chart/ANJALILAB, ...) so links can be shared and reloads keep the page */

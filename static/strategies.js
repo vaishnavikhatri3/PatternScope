@@ -1,6 +1,6 @@
 /* Strategy 1 (IPO Launchpad) and Strategy 2 (Safe Harvest) tabs: rules in easy words, today's plan, the account test. */
 let STRAT = null;
-const STRAT_TAB = {s1: "s1", s2: "s2"};
+const STRAT_TAB = {s1: "s1", s2: "s2", s3: "s3"};
 const fmtD = d => d ? new Date(d + "T00:00").toLocaleDateString("en-IN", {day: "numeric", month: "short", year: "numeric"}) : "–";
 const p0 = v => v == null ? "–" : `${Math.round(v * 100)}%`;
 
@@ -45,7 +45,19 @@ const STRAT_TEXT = {
       Then move the stop on the other half up to your buy price. Sell the other half at <b>+${Math.round(r.t2 * 100)}%</b>,
       or on the first close below the <b>${r.trail_ma}-day average</b>.`,
   },
+  s3: {
+    tag: "Strategy 1 with two extra checks: fewer, better trades",
+    who: "For you if you like Strategy 1 but want to skip the trades most likely to fail.",
+    honest: s => `Picked from about 40 variations tested on the same data, so real results will likely be a little lower than shown.
+      Why it is still believable: both extra checks are simple common sense (don't buy new IPOs in a falling market, don't buy a broken IPO),
+      and it improved the 2022–2024 years and the 2025–2026 years alike. It wins ${p0(s.win_rate)} of trades, average win
+      <b class="pos">${pct(s.avg_win)}</b> vs average loss <b class="neg">${pct(s.avg_loss)}</b>. It trades less often than Strategy 1,
+      so weeks with no signal are normal.`,
+    profit: r => `Same as Strategy 1: sell <b>half</b> at <b>+${Math.round(r.t1 * 100)}%</b> and move the stop on the rest up to your buy price.
+      Keep the other half while the stock closes above its <b>${r.trail_ma}-day average</b>. Sell it on the first close below.`,
+  },
 };
+const STRAT_ORDER = ["s1", "s2", "s3"];
 const MKT = {up: "Nifty above its 50-day average (market rising)", not_down: "Nifty not in a downtrend (skip only when it is below both its 50- and 200-day averages)"};
 const FILT = k => k.startsWith("closed more") ? "Chasing: it had already run too far above the buy point" :
   k.startsWith("liquidity") ? "Too little trading (hard to buy and sell)" :
@@ -56,7 +68,7 @@ const FILT = k => k.startsWith("closed more") ? "Chasing: it had already run too
 function renderStrategy(key) {
   const box = $(`#view-${key}`);
   const S = STRAT.strategies[key], r = S.rules, st = S.stats, T = STRAT_TEXT[key];
-  const other = key === "s1" ? "s2" : "s1";
+  const other = STRAT_ORDER[(STRAT_ORDER.indexOf(key) + 1) % STRAT_ORDER.length];
   const unseen = S.split["2022–2024 (unseen)"], design = S.split["2025–2026 (design)"];
   const m = STRAT.market || {};
   const mktOk = r.market === "up" ? ["Uptrend", "Recovering"].includes(m.status) : m.status !== "Downtrend";
@@ -103,6 +115,7 @@ function renderStrategy(key) {
       <li>Traded at least <b>₹${r.min_liquidity_cr} Cr a day</b> (easy to get in and out)</li>
       <li>Manipulation risk: <b>${r.risk_levels.join(" or ")}</b></li>
       <li>${esc(MKT[r.market])}</li>
+      ${r.above_ipo ? "<li>The stock is <b>above its IPO price</b> (a stock below it is a broken IPO: buyers from the IPO are losing and sell on every rise)</li>" : ""}
       ${r.need_volume ? "<li>Breakout volume at least 1.4× normal</li>" : ""}
       <li>No 90-day anchor unlock in the next <b>${r.unlock_skip_days} days</b> (the backtest showed these stocks fall −2.6% vs Nifty around it)</li>
       <li>Skip a loss-making company with high debt${key === "s2" ? ", or any loss-making company" : ""}</li></ul>`)}
@@ -135,7 +148,9 @@ function renderStrategy(key) {
           <td>${esc(k)}</td><td class="num">${v.trades}</td><td class="num">${p0(v.win_rate)}</td>
           <td class="num ${cls(v.avg_return)}">${pct(v.avg_return, 2)}</td><td class="num ${cls(v.pnl)}">${rs(v.pnl)}</td></tr>`).join("")}
       </tbody></table></div>
-      <p class="muted small">${key === "s2" ? `The rules were tuned on <b>2025–2026 only</b>. 2022–2024 was kept aside and checked once at the end:
+      <p class="muted small">${key === "s3" ? `The two extra checks were chosen by testing about 40 ideas on all years, so there is no fully unseen period.
+        Both periods stayed strong: ${pct(unseen?.avg_return, 2)} per trade in 2022–2024 and ${pct(design?.avg_return, 2)} in 2025–2026.`
+        : key === "s2" ? `The rules were tuned on <b>2025–2026 only</b>. 2022–2024 was kept aside and checked once at the end:
         ${p0(unseen?.win_rate)} won there vs ${p0(design?.win_rate)} in the tuning years. It held up, so the result is not just curve-fitting.`
         : `The rules were built from the backtest of 2025–2026 IPOs. 2022–2024 is the unseen check: ${p0(unseen?.win_rate)} won, avg ${pct(unseen?.avg_return, 2)}.`}</p>
     </div>
@@ -151,10 +166,10 @@ function renderStrategy(key) {
   <h3 class="sect">Every trade <small class="muted">(newest first)</small></h3>
   ${tradesHtml(S.trades, key)}
 
-  <h3 class="sect">Strategy 1 or Strategy 2?</h3>
+  <h3 class="sect">Which strategy?</h3>
   ${compareHtml()}
   <div class="toolbar" style="margin-top:12px"><span class="meta">Test run ${esc(STRAT.run_at)}. Re-run after downloading new prices.</span>
-    <div class="spacer"></div><button id="${key}Retest">Re-test both strategies</button></div>
+    <div class="spacer"></div><button id="${key}Retest">Re-test all strategies</button></div>
   <pre class="joblog hidden" id="${key}Log"></pre>`;
 
   drawEquity($(`#${key}Eq`), S.equity, STRAT.start);
@@ -255,20 +270,22 @@ function tradesHtml(rows, key) {
 }
 
 function compareHtml() {
-  const a = STRAT.strategies.s1, b = STRAT.strategies.s2;
-  const row = (l, f) => `<tr><td>${l}</td><td class="num">${f(a)}</td><td class="num">${f(b)}</td></tr>`;
-  return `<div class="tablewrap"><table class="cmp"><thead><tr><th></th><th class="num">${esc(a.rules.short)}<br><small>${esc(a.rules.name)}</small></th>
-    <th class="num">${esc(b.rules.short)}<br><small>${esc(b.rules.name)}</small></th></tr></thead><tbody>
+  const L = STRAT_ORDER.map(k => STRAT.strategies[k]).filter(Boolean);
+  const feel = {s1: "bumpy, big winners", s2: "calm, small steady wins", s3: "fewer trades, best average"};
+  const row = (l, f) => `<tr><td>${l}</td>${L.map(s => `<td class="num">${f(s)}</td>`).join("")}</tr>`;
+  return `<div class="tablewrap"><table class="cmp"><thead><tr><th></th>${L.map(s => `<th class="num">${esc(s.rules.short)}<br><small>${esc(s.rules.name)}</small></th>`).join("")}</tr></thead><tbody>
+    ${row("Trades tested", s => s.stats.trades)}
     ${row("Trades ending in profit", s => p0(s.stats.win_rate))}
+    ${row("Average per trade", s => `<span class="${cls(s.stats.avg_return)}">${pct(s.stats.avg_return, 2)}</span>`)}
     ${row("Average win / average loss", s => `<span class="pos">${pct(s.stats.avg_win)}</span> / <span class="neg">${pct(s.stats.avg_loss)}</span>`)}
     ${row("₹1,00,000 became", s => `<b>${rs(s.stats.final_equity)}</b>`)}
     ${row("Worst fall from a peak", s => pct(s.stats.max_drawdown))}
     ${row("Longest losing streak", s => s.stats.longest_losing_streak)}
     ${row("Average holding time", s => `${s.stats.avg_days.toFixed(0)} days`)}
     ${row("Risk per trade", s => `${s.rules.risk_pct}% of account`)}
-    ${row("Feels like", s => s.rules.key === "s1" ? "bumpy, big winners" : "calm, small steady wins")}
+    ${row("Feels like", s => feel[s.rules.key] || "")}
     </tbody></table></div>
-    <p class="muted small">Both trade the same kind of stock, so on some days both give the same signal. Pick one and follow it fully, rather than mixing the rules.
+    <p class="muted small">All three trade the same kind of stock, so on some days they give the same signal. Pick one and follow it fully, rather than mixing the rules.
     Paper-trade (use “I bought this” with no real money) for a few weeks before using real money.</p>`;
 }
 

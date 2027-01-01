@@ -88,16 +88,18 @@ scan and re-tests Strategy 1 and 2 by itself (`scanner/daily.py`). If the server
 update starts as soon as it is back. A banner on the Scanner tab shows it running, and the page reloads the
 fresh data when it finishes. `PS_AUTO_UPDATE=0` turns it off; `python -m scanner.daily` runs it once by hand.
 
-## Strategy 1 and Strategy 2
+## Strategies 1, 2 and 3
 
-Two tabs with complete rule sets for real NSE IPOs (listing-day / first-week-high breakouts), each with the rules
+Three tabs with complete rule sets for real NSE IPOs (listing-day / first-week-high breakouts), each with the rules
 in plain words, today's plan (BUY / ALERT / SKIP with entry, stop, targets, quantity) and a day-by-day account test
 from ₹1,00,000 with 0.3% costs and only point-in-time facts.
 
 * **Strategy 1 · IPO Launchpad**: half at +20%, trail the rest on the 20-day average. 124 trades, 48% won, +4.1% per trade, account +100%, worst drawdown −12%.
 * **Strategy 2 · Safe Harvest**: stricter filters, half at +5%, rest at +10%. 96 trades, 71% won (73% on unseen 2022–2024), +1.7% per trade, account +10.5%, worst drawdown −2.6%.
 
-`python -m scanner.strategies` re-runs both tests (or use “Re-test both strategies” in either tab).
+* **Strategy 3 · Launchpad Pro**: Strategy 1 only when the Nifty is above its 50-day average and the stock is above its IPO price, 1.25% risk. 87 trades, 55% won, +5.0% per trade, account +113%, worst drawdown −11.8%. Picked from ~40 variants (`python -m tools.research_s3 3`).
+
+`python -m scanner.strategies` re-runs all three tests (or use “Re-test all strategies” in either tab).
 
 ## Folder map
 

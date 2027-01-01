@@ -345,7 +345,7 @@ letting the numbers overrule a good story.</p>
 <li>Open the chart → read the plan → read the decision check → buy the <b>suggested</b> number of shares.</li>
 <li>Open <b>IPO details</b>: note the next unlock date in your journal. If your trade isn't in profit by then, tighten the stop.</li>
 <li>Open <b>About the company</b> once: skip loss-makers with high debt.</li></ol>`},
-{id: "strategies", title: "18. Strategy 1 and Strategy 2", html: `
+{id: "strategies", title: "18. Strategies 1, 2 and 3", html: `
 <p>Two complete rule sets built from everything above. Each has its own tab with the rules step by step, today's plan and a ₹1,00,000 account test.</p>
 <table>
 <tr><th></th><th>Strategy 1 · IPO Launchpad</th><th>Strategy 2 · Safe Harvest</th></tr>
@@ -357,5 +357,8 @@ letting the numbers overrule a good story.</p>
 <p><b>Why not 90%?</b> A high win rate always has a price: you book profits early, so each win is small. Pushing the win rate past
 about 75% made the average trade worse, or only worked on past data (curve-fitting). Strategy 2 was tuned on 2025–2026 and then
 checked once on 2022–2024, which it had never seen. It held up there (73%).</p>
+<p><b>Strategy 3 · Launchpad Pro</b> is Strategy 1 with two extra checks: the Nifty must be above its 50-day average, and the stock must be
+above its IPO price. About 40 variations were tested; these two checks were the ones that improved both 2022–2024 and 2025–2026:
+55% of trades won, +5.0% per trade, with a smaller worst fall.</p>
 <p>Pick one strategy and follow all of its rules. Paper-trade it first.</p>`},
 ];
