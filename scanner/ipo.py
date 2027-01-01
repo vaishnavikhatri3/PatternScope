@@ -237,7 +237,8 @@ def ipo_profile(con, symbol, df=None, shares_out=None, listing_date=None):
             "listing_date": ld, "detail_fetched": fetched, "industry": det.get("industry"),
             "fresh_cr": det.get("fresh_cr"), "ofs_cr": det.get("ofs_cr"),
             "face_value": det.get("face_value"), "bid_lot": det.get("bid_lot"),
-            "subscription": det.get("subscription") or {}, "shareholding": det.get("shareholding") or []}
+            "subscription": det.get("subscription") or {}, "shareholding": det.get("shareholding") or [],
+            "offered": det.get("offered") or {}}
     # ── price vs issue
     if df is not None and len(df) and ip:
         starts_at_listing = ld and abs((df.index[0] - pd.Timestamp(ld)).days) <= 10

@@ -161,6 +161,37 @@ function coMeaning(c, prom) {
   return o;
 }
 
+/* Who owns the company: promoters from NSE's latest shareholding; the public part split by the IPO allotment
+   (anchor book + shares offered to each category, as a share of all shares). Colours: validated categorical order. */
+const OWN_C = {prom: "#257de0", anchor: "#f47230", qib: "#00b894", hni: "#f2a600", retail: "#ee7fac", other: "#d1d5db"};
+function ownership(c, prom) {
+  if (prom == null) return null;
+  const ipo = STOCK.ipo || {}, off = ipo.offered || {}, so = c.sharesOutstanding;
+  const pub = 100 - prom;
+  if (so && (ipo.anchor?.shares || off.retail)) {
+    const p = v => (v || 0) / so * 100;
+    let a = p(ipo.anchor?.shares), q = p(off.qib), h = p(off.nii), r = p(off.retail) + p(off.employee);
+    const sum = a + q + h + r;
+    if (sum > pub && sum > 0) { const f = pub / sum; a *= f; q *= f; h *= f; r *= f; }     // never more than the public part
+    return {parts: [
+      {k: "Promoters", v: prom, c: OWN_C.prom},
+      {k: `Anchor investors${ipo.anchor?.estimated ? " (est.)" : ""}`, v: a, c: OWN_C.anchor},
+      {k: "Other big institutions (QIB)", v: q, c: OWN_C.qib},
+      {k: "HNIs (rich individuals)", v: h, c: OWN_C.hni},
+      {k: "Retail investors", v: r, c: OWN_C.retail},
+      {k: "Pre-IPO investors & others", v: Math.max(0, pub - a - q - h - r), c: OWN_C.other}],
+      note: `Promoters: NSE shareholding ${esc(ipo.shareholding?.at(-1)?.date || "")}. The public ${pub.toFixed(1)}% is split by what each group got in the IPO
+        (anchor book and shares offered, ÷ ${(so / 1e7).toFixed(1)} Cr total shares)${ipo.anchor?.estimated ? "; anchor shares estimated as 60% of the QIB portion" : ""}.
+        After the lock-ins end, anchors and pre-IPO investors can sell, so later quarters may differ.`};
+  }
+  if (c.heldPercentInstitutions != null) {
+    const inst = Math.min(pub, c.heldPercentInstitutions * 100);
+    return {parts: [{k: "Promoters", v: prom, c: OWN_C.prom}, {k: "Institutions (funds, FIIs, insurers)", v: inst, c: OWN_C.qib},
+      {k: "Retail & others", v: Math.max(0, pub - inst), c: OWN_C.retail}], note: "Institutions: Yahoo Finance. Not an NSE IPO, so no anchor / retail allotment to split by."};
+  }
+  return {parts: [{k: "Promoters", v: prom, c: OWN_C.prom}, {k: "Public & others", v: pub, c: OWN_C.other}], note: ""};
+}
+
 async function renderCompanyPanel(force) {
   if (!STOCK || (!force && CO_SYM === STOCK.symbol)) return;
   const sym = STOCK.symbol; CO_SYM = sym;
@@ -171,6 +202,7 @@ async function renderCompanyPanel(force) {
   if (c.error) { $("#coBody").innerHTML = `<p class="muted">Company data not available (${esc(c.error)}).</p>`; return; }
   const shp = STOCK.ipo?.shareholding || [];
   const prom = shp.length ? shp.at(-1).promoter : (c.heldPercentInsiders != null ? c.heldPercentInsiders * 100 : null);
+  const own = ownership(c, prom);
   const sum = c.longBusinessSummary || "";
   const chips = [c.sector, c.industry, c.city, c.fullTimeEmployees ? `${Number(c.fullTimeEmployees).toLocaleString("en-IN")} employees` : null].filter(Boolean);
   $("#coSum").textContent = [c.industry, c.marketCap ? cr(c.marketCap / 1e7) + " market cap" : null].filter(Boolean).map(x => "· " + x).join(" ");
@@ -191,7 +223,7 @@ async function renderCompanyPanel(force) {
       ${vbars(c.annual_revenue, "Yearly sales (₹ Cr)")}
       ${vbars(c.annual_profit, "Yearly profit (₹ Cr)")}
       ${vbars(c.quarterly_profit, "Quarterly profit (₹ Cr)")}
-      ${prom != null ? donut([{k: "Promoters", v: prom, c: IPO_C.main}, {k: "Public & others", v: 100 - prom, c: IPO_C.alt}], "Who owns the company") : ""}
+      ${own ? `<div class="ownbox">${donut(own.parts, "Who owns the company")}${own.note ? `<p class="muted small ownnote">${own.note}</p>` : ""}</div>` : ""}
     </div>
     <h4>What this means for you</h4><ul class="mean">${coMeaning(c, prom).map(t => `<li>${t}</li>`).join("")}</ul>
     <p class="muted small">Source: Yahoo Finance (updated ${esc(c.fetched || "")}), NSE shareholding. Today's numbers: the backtest can't test them, so they count only a little in the decision check.</p>`;

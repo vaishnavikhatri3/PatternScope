@@ -41,7 +41,8 @@ python -m scanner.backtest          # tests every past breakout
 start.bat                           # or: python app.py, then open http://127.0.0.1:5050
 ```
 
-After that, use the **Run new scan** button in the dashboard every day after 4 pm.
+After that the server updates itself every weekday at 3:50 pm IST (see *Automatic daily update*).
+The **Run new scan** button still works for an extra scan.
 
 Other scan options:
 
@@ -62,11 +63,26 @@ only Cup & Handle, VCP and Bull Flag, with percentage rules scaled by sqrt(bar m
 
 ## Online version (Render)
 
-Build command `pip install -r requirements.txt`, start command
-`gunicorn app:app --workers 1 --threads 4 --timeout 180 --bind 0.0.0.0:$PORT`.
-The database `data/patternscope.db` ships with the code. On the free plan the disk resets on every
-restart or redeploy, so scans, backtests and My Trades entries made on the live site are lost then;
-run scans locally and push the database to update the live data.
+`render.yaml` describes the service (free plan, Singapore, Python 3.12.3, `TZ=Asia/Kolkata`).
+
+* Build: `pip install -r requirements.txt && python -m tools.unpack_db`
+* Start: `gunicorn app:app --workers 1 --threads 8 --timeout 180 --bind 0.0.0.0:$PORT`
+
+The full local database (about 250 MB) is too big for GitHub, so a trimmed copy ships as gzip parts in
+`data/dist/`: new listings, every NSE IPO since mid-2021, Nifty, the latest scan and backtest (about 12 MB).
+Any other stock is downloaded the first time someone opens it. After a big local update run
+`python -m tools.pack_db` and push `data/dist/`.
+
+On the free plan the disk resets on every restart or redeploy (My Trades entries made on the live site are
+lost then), and the service sleeps after 15 minutes without visitors. The automatic daily update
+catches up as soon as it wakes.
+
+## Automatic daily update
+
+Every weekday at **3:50 pm IST** the server refreshes new IPOs from NSE, downloads today's prices, runs the
+scan and re-tests Strategy 1 and 2 by itself (`scanner/daily.py`). If the server was off or asleep then, the
+update starts as soon as it is back. A banner on the Scanner tab shows it running, and the page reloads the
+fresh data when it finishes. `PS_AUTO_UPDATE=0` turns it off; `python -m scanner.daily` runs it once by hand.
 
 ## Strategy 1 and Strategy 2
 
@@ -96,6 +112,8 @@ scanner/patterns/early.py  listing-day high, first-week high, issue-price reclai
 scanner/intraday.py        1m / 5m / 15m / 1H candles + patterns with scaled rules (Intraday mode)
 scanner/intraday_bt.py     intraday backtest (bar-by-bar, costs included)
 scanner/strategies.py      Strategy 1 / Strategy 2: rules, account test, today's plan
+scanner/daily.py           automatic daily update at 3:50 pm IST (with catch-up after sleep)
+tools/pack_db.py           trimmed gzip copy of the database for GitHub / Render (unpack_db.py rebuilds it)
 app.py                     Flask API + dashboard
 static/                    dashboard (Scanner, Chart, My Trades, Backtest, Strategy 1, Strategy 2, Learn tabs)
 ```

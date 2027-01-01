@@ -3,3 +3,5 @@ __pycache__/
 data/*.log
 data/*.db-journal
 public_url.txt
+data/patternscope.db
+data/pack_tmp.db

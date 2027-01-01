@@ -1,5 +1,6 @@
 """PatternScope web dashboard.   Run:  python app.py   then open http://127.0.0.1:5050"""
 import math
+import os
 import threading
 import traceback
 
@@ -8,7 +9,7 @@ from flask import jsonify as _jsonify
 
 from config import BASE_DIR
 from config import BENCHMARK, PLAN
-from scanner import backtest, company, db, intraday, positions, run_scan, strategies
+from scanner import backtest, company, daily, db, intraday, positions, run_scan, strategies
 from scanner.data import update_prices
 from scanner.market import market_status
 from scanner.tradeplan import levels
@@ -45,14 +46,30 @@ def _log(msg):
 
 
 def _job(name, fn, *args):
+    ok = False
     try:
         fn(*args, log=_log)
         _log("✔ finished")
+        ok = True
     except Exception as e:
         _log(f"✖ error: {e}")
         traceback.print_exc()
     finally:
         JOB["running"] = False
+    return ok
+
+
+def _auto_job(name, fn):
+    """Used by the automatic daily update: same log as the buttons, never two jobs at once."""
+    with _lock:
+        if JOB["running"]:
+            return False
+        JOB.update(running=True, name=name, log=[], started=daily.now_ist().strftime("%I:%M %p").lstrip("0"))
+    return _job(name, fn)
+
+
+if os.environ.get("PS_AUTO_UPDATE", "1") != "0":
+    daily.start(_auto_job, lambda: JOB["running"])
 
 
 @app.get("/")
@@ -186,7 +203,7 @@ def api_run():
     with _lock:
         if JOB["running"]:
             return jsonify({"error": "A job is already running"}), 409
-        JOB.update(running=True, name=body.get("job", "scan"), log=[])
+        JOB.update(running=True, name=body.get("job", "scan"), log=[], started=daily.now_ist().strftime("%I:%M %p").lstrip("0"))
     if JOB["name"] == "backtest":
         args = (backtest.run,)
     elif JOB["name"] == "strategies":
@@ -202,6 +219,13 @@ def api_run():
 @app.get("/api/status")
 def api_status():
     return jsonify(JOB)
+
+
+@app.get("/api/auto")
+def api_auto():
+    """When the data was last updated and when the next automatic update runs."""
+    return jsonify({**daily.status(), "job": {k: JOB.get(k) for k in ("running", "name", "started")},
+                    "last_line": JOB["log"][-1] if JOB["log"] else None})
 
 
 # ---------------- My Trades ----------------
@@ -256,4 +280,4 @@ def api_positions_refresh():
 
 if __name__ == "__main__":
     print("PatternScope running at http://127.0.0.1:5050")
-    app.run(host="127.0.0.1", port=5050, debug=False, threaded=True)
+    app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 5050)), debug=False, threaded=True)

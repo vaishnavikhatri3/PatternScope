@@ -1,7 +1,7 @@
 """SQLite storage: stock list, daily prices, surveillance lists, scan and backtest results."""
 import json
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 
@@ -31,7 +31,8 @@ def connect():
 
 
 def now():
-    return datetime.now().strftime("%Y-%m-%d %H:%M")
+    """Indian time, also on a cloud server that runs in UTC."""
+    return datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d %H:%M")
 
 
 def save_prices(con, symbol, df):
