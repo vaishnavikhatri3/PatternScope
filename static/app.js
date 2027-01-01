@@ -305,7 +305,7 @@ function renderPlan(p) {
     <div class="lvls">
       <div class="g">Buy zone<b>₹${num(P.zone_low)} – ${num(P.zone_high)}</b></div>
       <div class="r">Stop loss<b>₹${num(P.stop)} (${pct(P.stop_pct)})</b></div>
-      <div class="c">Target 1: sell half<b>₹${num(P.t1)} (+20%)</b></div>
+      <div class="c">Target 1: sell half<b>₹${num(P.t1)} (${P.intraday ? pct(P.t1 / P.entry - 1) : "+20%"})</b></div>
       <div class="c">Target 2: sell rest<b>₹${num(P.t2)} (${pct(P.t2_pct, 0)})</b></div>
       <div>Reward / risk<b>${P.rr == null ? "–" : P.rr.toFixed(1) + " : 1"}</b></div>
       <div>Breakout volume needed<b>${Number(P.need_volume).toLocaleString("en-IN")}+ shares</b></div>
@@ -363,7 +363,7 @@ function selectPattern(p) {
 }
 
 function dedupeMarkers(m) {
-  m.sort((a, b) => a.time.localeCompare(b.time));
+  m.sort((a, b) => (a.time > b.time ? 1 : a.time < b.time ? -1 : 0));
   return m.filter((x, i) => !(i && m[i - 1].time === x.time && m[i - 1].text === x.text));
 }
 

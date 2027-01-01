@@ -52,6 +52,14 @@ python -m scanner.run_scan --skip-download                    # re-analyse witho
 python -m tests.test_patterns                                 # check the detectors
 ```
 
+## Long-term vs Intraday mode
+
+A toggle in the top bar. **Long-term · 1D** is the original daily view (all tested patterns, IPO facts,
+decision check). **Intraday** shows 1m / 5m / 15m / 1H candles from Yahoo (a few minutes delayed) and scans
+only Cup & Handle, VCP and Bull Flag, with percentage rules scaled by sqrt(bar minutes / 375).
+`python -m scanner.intraday_bt` tests them on the 80 most liquid stocks: after costs 5m lost money,
+15m was about break-even and 1H had a small edge (+0.26% per trade), far below the daily real-IPO setups.
+
 ## Online version (Render)
 
 Build command `pip install -r requirements.txt`, start command
@@ -73,7 +81,9 @@ scanner/backtest.py        simulates every past breakout (entry, stop, target) +
 scanner/ipo.py             NSE IPO list, subscription, anchor book, lock-in (unlock) calendar
 scanner/company.py         company basics from Yahoo (sales, profit, P/E, debt), cached 7 days
 scanner/edge.py            decision check: IPO + company facts -> High/Normal/Low/Wait/Avoid + size
-scanner/patterns/early.py  first-week-high breakout, issue-price reclaim (early-listing setups)
+scanner/patterns/early.py  listing-day high, first-week high, issue-price reclaim (early-listing setups)
+scanner/intraday.py        1m / 5m / 15m / 1H candles + patterns with scaled rules (Intraday mode)
+scanner/intraday_bt.py     intraday backtest (bar-by-bar, costs included)
 app.py                     Flask API + dashboard
 static/                    dashboard (Scanner, Chart, Backtest, Learn tabs)
 ```

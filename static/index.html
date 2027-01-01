@@ -18,6 +18,9 @@
     <button class="tab" data-view="learn">Learn</button>
     <a class="tablink" href="/patterns" target="_blank" rel="noopener">Patterns guide</a>
   </nav>
+  <div class="modetoggle" id="modeToggle" title="Long-term: daily candles, all tested patterns (the original view). Intraday: 1m / 5m / 15m / 1H candles.">
+    <button data-mode="long">Long-term · 1D</button><button data-mode="intra">Intraday</button>
+  </div>
   <form id="goto" class="goto"><input id="gotoSym" placeholder="Open any NSE symbol… e.g. DIFFNKG" autocomplete="off"><button>Open</button></form>
 </header>
 
@@ -114,9 +117,10 @@
     </div>
     <div class="chartgrid">
       <div class="chartcol">
+        <div class="tfbar" id="tfBar"></div>
         <div class="legend">
-          <span><i class="sw" style="background:#2563eb"></i>50-day avg</span>
-          <span><i class="sw" style="background:#f59e0b"></i>200-day avg</span>
+          <span><i class="sw" style="background:#2563eb"></i><span id="leg50">50-day avg</span></span>
+          <span><i class="sw" style="background:#f59e0b"></i><span id="leg200">200-day avg</span></span>
           <span><i class="sw dash" style="border-color:#7c3aed"></i>Selected pattern</span>
           <span><i class="sw" style="background:#16a34a"></i>Pivot (buy point)</span>
           <span><i class="sw" style="background:#dc2626"></i>Stop</span>
@@ -177,6 +181,8 @@
   <h3 class="sect">IPO facts &amp; early-listing setups <small class="muted">(new groups; the table above is unchanged)</small></h3>
   <div id="btIpo"></div>
   <div class="explain" id="btIpoTake"></div>
+  <h3 class="sect">Intraday mode: same patterns on 5m / 15m / 1H candles <small class="muted">(separate test; the daily results above are unchanged)</small></h3>
+  <div id="btIntra"></div>
   <h3 class="sect">All trades</h3>
   <div class="filters">
     <select id="btFilter"><option value="">All patterns</option><option value="cup_handle">Cup &amp; Handle</option><option value="ipo_base">IPO Base</option><option value="first_week">First-week high</option><option value="issue_reclaim">Issue-price reclaim</option><option value="listing_high">Listing-day high</option></select>
@@ -222,5 +228,6 @@
 <script src="/static/learn.js"></script>
 <script src="/static/app.js"></script>
 <script src="/static/ipo_ui.js"></script>
+<script src="/static/timeframes.js"></script>
 </body>
 </html>

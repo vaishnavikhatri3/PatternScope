@@ -83,7 +83,11 @@ def trend_info(df):
 
 
 def to_date(df, i):
-    return df.index[int(i)].strftime("%Y-%m-%d")
+    """Daily bars → 'YYYY-MM-DD'. Intraday bars (they have a clock time) → seconds, India time shown as-is on the chart."""
+    ts = df.index[int(i)]
+    if ts.hour or ts.minute:
+        return int(ts.value // 10**9)
+    return ts.strftime("%Y-%m-%d")
 
 
 def series_points(df, col):

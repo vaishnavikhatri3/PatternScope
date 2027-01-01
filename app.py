@@ -8,7 +8,7 @@ from flask import jsonify as _jsonify
 
 from config import BASE_DIR
 from config import BENCHMARK, PLAN
-from scanner import backtest, company, db, positions, run_scan
+from scanner import backtest, company, db, intraday, positions, run_scan
 from scanner.data import update_prices
 from scanner.market import market_status
 from scanner.tradeplan import levels
@@ -114,6 +114,28 @@ def api_stock(symbol):
         "sma200": series_points(df.assign(s=sma(df["close"], 200)), "s"),
         "history": hist,
     })
+
+
+@app.get("/api/tf/<symbol>")
+def api_timeframe(symbol):
+    """Candles + Cup & Handle / VCP / Bull Flag on another timeframe (1m, 5m, 15m, 1h, 1w)."""
+    symbol = symbol.upper().strip()
+    tf = request.args.get("tf", "5m")
+    if tf not in intraday.TF:
+        return jsonify({"error": "Unknown timeframe"}), 400
+    con = db.connect()
+    try:
+        return jsonify(intraday.analyse_tf(con, symbol, tf))
+    except Exception as e:                                   # noqa: BLE001
+        return jsonify({"error": f"Could not load {tf} data: {str(e)[:150]}"}), 502
+    finally:
+        con.close()
+
+
+@app.get("/api/intraday_backtest")
+def api_intraday_backtest():
+    b = intraday.bt_results()
+    return jsonify({k: v for k, v in (b or {}).items() if k != "trades"} if b else {"error": "No intraday backtest yet"})
 
 
 @app.get("/api/company/<symbol>")

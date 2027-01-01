@@ -232,3 +232,19 @@ ul.dleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-r
 .lvl.Low{background:var(--soft-amber);color:#92400e}
 .lvl.Wait{background:#ffedd5;color:#9a3412}
 .lvl.Avoid{background:var(--soft-red);color:#991b1b}
+
+/* ---- timeframe switcher ---- */
+.tfbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:0 4px 8px}
+.tfbar button{padding:4px 10px;font-size:12.5px;font-weight:600;border-radius:6px;color:#374151}
+.tfbar button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.tfnote{font-size:12px;color:var(--muted);margin-left:8px}
+.modetoggle{display:flex;background:#1f2937;border:1px solid #374151;border-radius:9px;padding:2px;margin-left:auto;margin-right:10px}
+.modetoggle button{background:transparent;border:0;color:#d1d5db;padding:6px 12px;border-radius:7px;font-size:13px;font-weight:600;white-space:nowrap}
+.modetoggle button.on{background:#fff;color:#111827}
+body.mode-intra .modetoggle button.on{background:#f59e0b;color:#111827}
+body:not(.mode-intra) #tfBar{display:none}
+.modetoggle + .goto{margin-left:0}
+.modetoggle + .goto input{width:210px}
+.tab,.tablink{white-space:nowrap}
+@media (max-width:1560px){.brand small{display:none}}
+@media (max-width:1200px){.modetoggle button{padding:6px 8px}.modetoggle + .goto input{width:150px}}

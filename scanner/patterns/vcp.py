@@ -61,7 +61,7 @@ def find_vcp(df, p=VCP):
         status = "near_pivot" if dist <= p["near_pivot"] else "forming"
     if not status:
         return []
-    notes = ["Pullbacks: " + " → ".join(f"{x:.0%}" for x in depths),
+    notes = ["Pullbacks: " + " → ".join(f"{x:.1%}" if x < 0.1 else f"{x:.0%}" for x in depths),
              f"{len(depths)} contractions, each smaller than the last"]
     if vol_dry is not None:
         notes.append(f"Last 10 days volume is {vol_dry:.0%} of the 50-day average"
