@@ -248,3 +248,59 @@ body:not(.mode-intra) #tfBar{display:none}
 .tab,.tablink{white-space:nowrap}
 @media (max-width:1560px){.brand small{display:none}}
 @media (max-width:1200px){.modetoggle button{padding:6px 8px}.modetoggle + .goto input{width:150px}}
+
+/* ---------------- Strategy 1 / Strategy 2 tabs ---------------- */
+.strat .shero{display:flex;gap:20px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin-bottom:14px;border-top:5px solid var(--accent)}
+.strat .shero.s2{border-top-color:var(--green)}
+.strat .shero > div:first-child{flex:1}
+.strat .shero h1{margin:2px 0 2px;font-size:26px}
+.strat .shero p{margin:8px 0 0;max-width:760px}
+.skicker{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.stag{color:var(--accent);font-weight:600}
+.shero.s2 .stag{color:var(--green)}
+.sside{display:flex;flex-direction:column;gap:10px;align-items:stretch;min-width:240px}
+.smkt{border-radius:10px;padding:10px 12px;font-size:13px}
+.smkt.ok{background:var(--soft-green);color:#166534}.smkt.bad{background:var(--soft-red);color:#991b1b}
+.scards .stile{cursor:default}.scards .stile:hover{border-color:var(--line)}
+.scards .stile .n{font-size:20px}
+.shonest{border-left-color:var(--amber)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:10px}
+.step{display:flex;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.step .sn{flex:none;width:28px;height:28px;border-radius:50%;background:var(--soft-blue);color:#3730a3;font-weight:700;display:flex;align-items:center;justify-content:center}
+.strat .s2 .sn,#view-s2 .step .sn{background:var(--soft-green);color:#166534}
+.step .sb{color:#374151;margin-top:3px}
+.step ul{margin:4px 0 0;padding-left:18px}
+.calcex{margin-top:6px;background:var(--bg);border-radius:8px;padding:6px 9px;font-size:12.5px}
+.sexamples{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:10px;margin-top:10px}
+.sex{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;border-left:4px solid var(--green)}
+.sex.bad{border-left-color:var(--red)}
+.sex ol{margin:6px 0 0;padding-left:20px}
+.sact{display:inline-block;padding:2px 9px;border-radius:6px;font-size:12px;font-weight:700;white-space:nowrap}
+.sact.BUY{background:var(--green);color:#fff}.sact.ALERT{background:var(--soft-amber);color:#92400e}.sact.SKIP{background:#e5e7eb;color:#374151}
+.splansum{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+table.plan tr.pl td{border-bottom:0}
+table.plan tr.plnote td{padding-top:0;font-size:12.5px;color:#374151}
+table.plan tr.pl.BUY td:first-child{box-shadow:inset 3px 0 0 var(--green)}
+button.sm{padding:3px 9px;font-size:12px}
+.small{font-size:12px}
+.empty.small{padding:22px}
+.eqwrap{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 6px 0}
+.eqgrid{stroke:#eef0f3;stroke-width:1}.eqbase{stroke:#9ca3af;stroke-width:1;stroke-dasharray:4 4}
+.eqax{fill:var(--muted);font-size:11px}
+.eqline{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
+#view-s2 .eqline{stroke:var(--green)}
+.eqarea{fill:var(--accent);opacity:.07}#view-s2 .eqarea{fill:var(--green)}
+.eqx{stroke:#9ca3af;stroke-width:1}.eqdot{fill:var(--ink);stroke:#fff;stroke-width:2}
+.eqtip{position:absolute;pointer-events:none;background:#111827;color:#fff;border-radius:8px;padding:6px 9px;font-size:12px;white-space:nowrap}
+.sgrid{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin-top:12px}
+.sgrid h4{margin:6px 0 8px}
+.ytable tr.unseen td{background:#f0fdf4;font-weight:600}.ytable tr.design td{background:#eef2ff}
+.fbars{display:flex;flex-direction:column;gap:7px}
+.fb{display:grid;grid-template-columns:1fr 140px 40px;gap:8px;align-items:center;font-size:13px}
+.ft{background:var(--bg);border-radius:4px;height:10px;overflow:hidden}
+.ft i{display:block;height:100%;background:#9ca3af;border-radius:4px}
+.fn{text-align:right;font-variant-numeric:tabular-nums}
+tr.xtra{display:none}
+table.cmp td:first-child{color:var(--muted)}
+@media (max-width:900px){.sgrid{grid-template-columns:1fr}.strat .shero{flex-direction:column}}
+.strat .tablewrap.full{max-height:none}

@@ -9,6 +9,7 @@ import argparse
 import time
 
 import numpy as np
+import pandas as pd
 
 from config import BENCHMARK, NEW_LISTING_MONTHS
 from scanner import company, db, edge, ipo
@@ -36,10 +37,16 @@ def backtest_summary(con):
     return _BT["summary"]
 
 
+def _early(con, symbol, df):
+    """True for a stock in its first trading weeks (its listing date matches the first candle)."""
+    ld = (db.stock_info(con, symbol) or {}).get("listing_date")
+    return bool(ld) and abs((df.index[0] - pd.Timestamp(ld)).days) <= 10
+
+
 def analyse(con, symbol, info=None, market=None, fetch_company=True):
     df = db.load_prices(con, symbol)
-    if len(df) < 20:
-        return None
+    if len(df) < 20 and not (len(df) >= 2 and _early(con, symbol, df)):
+        return None                     # too short, unless it is a brand-new listing (listing-day / first-week setups)
     con.executescript(ipo.SCHEMA + company.SCHEMA)
     info = info or db.stock_info(con, symbol)
     surv = db.surveillance_for(con, symbol)

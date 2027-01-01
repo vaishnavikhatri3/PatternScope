@@ -68,6 +68,17 @@ The database `data/patternscope.db` ships with the code. On the free plan the di
 restart or redeploy, so scans, backtests and My Trades entries made on the live site are lost then;
 run scans locally and push the database to update the live data.
 
+## Strategy 1 and Strategy 2
+
+Two tabs with complete rule sets for real NSE IPOs (listing-day / first-week-high breakouts), each with the rules
+in plain words, today's plan (BUY / ALERT / SKIP with entry, stop, targets, quantity) and a day-by-day account test
+from ₹1,00,000 with 0.3% costs and only point-in-time facts.
+
+* **Strategy 1 · IPO Launchpad**: half at +20%, trail the rest on the 20-day average. 124 trades, 48% won, +4.1% per trade, account +100%, worst drawdown −12%.
+* **Strategy 2 · Safe Harvest**: stricter filters, half at +5%, rest at +10%. 96 trades, 71% won (73% on unseen 2022–2024), +1.7% per trade, account +10.5%, worst drawdown −2.6%.
+
+`python -m scanner.strategies` re-runs both tests (or use “Re-test both strategies” in either tab).
+
 ## Folder map
 
 ```
@@ -84,8 +95,9 @@ scanner/edge.py            decision check: IPO + company facts -> High/Normal/Lo
 scanner/patterns/early.py  listing-day high, first-week high, issue-price reclaim (early-listing setups)
 scanner/intraday.py        1m / 5m / 15m / 1H candles + patterns with scaled rules (Intraday mode)
 scanner/intraday_bt.py     intraday backtest (bar-by-bar, costs included)
+scanner/strategies.py      Strategy 1 / Strategy 2: rules, account test, today's plan
 app.py                     Flask API + dashboard
-static/                    dashboard (Scanner, Chart, Backtest, Learn tabs)
+static/                    dashboard (Scanner, Chart, My Trades, Backtest, Strategy 1, Strategy 2, Learn tabs)
 ```
 
 ## How the detectors avoid cheating

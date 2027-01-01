@@ -8,7 +8,7 @@ from flask import jsonify as _jsonify
 
 from config import BASE_DIR
 from config import BENCHMARK, PLAN
-from scanner import backtest, company, db, intraday, positions, run_scan
+from scanner import backtest, company, db, intraday, positions, run_scan, strategies
 from scanner.data import update_prices
 from scanner.market import market_status
 from scanner.tradeplan import levels
@@ -86,12 +86,12 @@ def api_stock(symbol):
     if len(df) < 20:                     # not in the database yet: fetch it now
         update_prices(con, [symbol])
         df = db.load_prices(con, symbol)
-    if len(df) < 20:
-        con.close()
-        return jsonify({"error": f"No price data for {symbol}. Check the NSE symbol."}), 404
     info = db.stock_info(con, symbol)
     market = market_status(con)
-    detail = run_scan.analyse(con, symbol, info, market=market)
+    detail = run_scan.analyse(con, symbol, info, market=market) if len(df) >= 2 else None
+    if detail is None:                   # brand-new listings pass with a few days; others need 20
+        con.close()
+        return jsonify({"error": f"No price data for {symbol}. Check the NSE symbol."}), 404
     hist = history_patterns(df, info.get("listing_date"), (detail.get("ipo") or {}).get("issue_price"))
     for p in hist:
         p["result"] = None
@@ -138,6 +138,30 @@ def api_intraday_backtest():
     return jsonify({k: v for k, v in (b or {}).items() if k != "trades"} if b else {"error": "No intraday backtest yet"})
 
 
+_TODAY = {"key": None, "data": None}
+
+
+@app.get("/api/strategies")
+def api_strategies():
+    """Both strategies: rules, account test, trades, and today's plan on recent real NSE IPOs."""
+    d = strategies.load()
+    if not d:
+        return jsonify({"error": "Strategies not tested yet"})
+    key = db.now()[:15]                  # re-check recent IPOs every 10 minutes
+    if _TODAY["key"] != key or request.args.get("refresh") == "1":
+        con = db.connect()
+        _TODAY.update(key=key, data=strategies.recent_ipos(con))
+        con.close()
+    res, m = _TODAY["data"]
+    cap = float(request.args.get("capital") or strategies.START)
+    for k, S in strategies.STRATS.items():
+        d["strategies"][k]["today"] = strategies.todays_plan(res, m, S, cap)
+        d["strategies"][k]["rules"] = S
+    d["market"] = m
+    d["capital"] = cap
+    return jsonify(d)
+
+
 @app.get("/api/company/<symbol>")
 def api_company(symbol):
     """Company basics for the "About the company" dropdown (loaded only when it is opened)."""
@@ -165,6 +189,8 @@ def api_run():
         JOB.update(running=True, name=body.get("job", "scan"), log=[])
     if JOB["name"] == "backtest":
         args = (backtest.run,)
+    elif JOB["name"] == "strategies":
+        args = (strategies.run,)
     else:
         syms = [s.strip().upper() for s in body.get("symbols", "").split(",") if s.strip()]
         args = (lambda log: run_scan.run(body.get("universe", "new"), int(body.get("months", 24)),
