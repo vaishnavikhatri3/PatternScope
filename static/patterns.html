@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chart patterns field guide</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23d6127e'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e4eef1);--soft:light-dark(#4a5a63,#a9bcc3);
+--sea:light-dark(#bfe3ee,#10303c);--zone:light-dark(#bfe3ee,#1d4a58);--brown:light-dark(#a8551b,#e0925a);
+--mag:light-dark(#d6127e,#ff5aac);--panel:light-dark(#ffffff,#132a35);--line:light-dark(#d9dccd,#24414d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Overpass',Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:10px}
+h3{font-size:26px}
+h4{font-size:17px;margin:18px 0 6px}
+p{margin:0 0 10px}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.sea{background:var(--sea)}
+.intro{max-width:70ch;color:var(--soft);font-size:17px}
+.scroll{overflow-x:auto}
+nav.links{display:flex;gap:6px;white-space:nowrap;padding:12px 0 0}
+nav.links a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;padding:10px 14px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+nav.links a:hover{border-color:var(--ink)}
+/* explorer */
+.explorer{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;margin-top:22px}
+.chartbox{background:var(--panel);border-radius:16px;padding:14px 14px 10px;border:1px solid var(--line)}
+#chart{display:block;width:100%;height:clamp(300px,48vh,470px)}
+.ctrl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
+.ctrl input[type=range]{flex:1;min-width:160px;accent-color:var(--mag);height:44px}
+button,select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover,select:hover{border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+#daylbl{font-weight:600;min-width:8ch}
+.side{background:var(--panel);border-radius:16px;padding:18px;border:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.pickrow{display:flex;gap:8px}
+.pickrow select{flex:1}
+#rname{font-size:28px}
+#rshort{color:var(--soft)}
+dl.read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0}
+dl.read dt{color:var(--soft)}
+dl.read dd{margin:0;font-weight:600;text-align:right}
+#phase{border-radius:10px;padding:10px 12px;background:var(--bg);font-weight:600}
+#phase.go{color:var(--mag)}
+#phase.warn{color:var(--brown)}
+.small{font-size:14px;color:var(--soft)}
+/* what works */
+.works{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:22px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.bars{display:grid;gap:12px;margin-top:8px}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 5.5em;gap:10px;align-items:center}
+.track{position:relative;height:22px;background:var(--bg);border-radius:6px}
+.track i{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--ink)}
+.track i.pos{background:var(--mag)}
+.track i.neg{background:var(--brown)}
+.track .zero{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--soft)}
+.bar b{text-align:right}
+.tiers{display:grid;gap:14px;margin-top:8px}
+.tier h4{margin:0 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips a{text-decoration:none;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:600;font-size:15px}
+.chips a.t1{background:var(--mag);border-color:var(--mag);color:#fff}
+.chips a.t3{color:var(--soft)}
+.chips a.w{border-color:var(--brown);color:var(--brown)}
+.finds{margin:14px 0 0;padding-left:20px}
+.finds li{margin-bottom:6px}
+.rules{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:18px}
+.rule{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.rule b{display:block;font-size:30px;font-weight:800;color:var(--mag);line-height:1}
+/* cards */
+.cards{display:grid;gap:18px;margin-top:18px}
+.card{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr);gap:24px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.cside{display:flex;flex-direction:column;gap:12px}
+.thumb{width:100%;height:120px;background:var(--bg);border-radius:10px}
+.tag{display:inline-block;align-self:flex-start;font-size:14px;font-weight:600;padding:4px 10px;border-radius:999px;margin:0;background:var(--bg)}
+.tag.in{background:var(--ink);color:var(--bg)}
+.tag.next{background:var(--mag);color:#fff}
+.tag.warn{background:var(--brown);color:#fff}
+.rate{display:grid;grid-template-columns:minmax(0,1fr) 2.6em;gap:4px 8px;font-size:14px;align-items:center}
+.rate span{color:var(--soft)}
+.rate em{font-style:normal;font-weight:600;text-align:right}
+.rate .rt{grid-column:1/-1;height:7px;background:var(--bg);border-radius:4px;overflow:hidden;margin-top:-2px}
+.rate .rt i{display:block;height:100%;background:var(--ink)}
+.cbody .lead{font-size:18px;font-weight:600}
+.cbody ul{margin:0;padding-left:20px}
+.cbody li{margin-bottom:3px}
+dl.trade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+dl.trade div{background:var(--bg);border-radius:10px;padding:10px 12px}
+dl.trade dt{font-size:14px;color:var(--soft);font-weight:600}
+dl.trade dd{margin:2px 0 0}
+.verdict{border-left:4px solid var(--mag);padding:4px 0 4px 12px;font-weight:600;margin-top:12px}
+.warnc .verdict{border-left-color:var(--brown)}
+.meas{font-size:15px;color:var(--soft);margin-top:6px}
+footer{color:var(--soft);font-size:14px}
+@media(max-width:900px){.explorer,.works{grid-template-columns:minmax(0,1fr)}.rules{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.card{grid-template-columns:minmax(0,1fr)}dl.trade{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:minmax(0,1fr) 4.8em}.bar .track{grid-column:1/-1;grid-row:2}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header class="band sea">
+<div class="wrap">
+<h1>Chart patterns field guide</h1>
+<p class="intro" style="margin-top:12px">18 patterns traders watch, explained from the beginning: what each shape means, how to spot it, where to buy, where to cut the loss and when to sell. Pick one and press Play to watch it form day by day.</p>
+<nav class="links scroll" aria-label="Sections">
+<a href="#explorer">Explorer</a><a href="#works">What works</a><a href="#g-in">In PatternScope now</a><a href="#g-next">Add next</a><a href="#g-other">Other bullish</a><a href="#g-warn">Warning patterns</a>
+</nav>
+
+<div class="explorer" id="explorer">
+<div class="chartbox">
+<svg id="chart" role="img" aria-label="Price chart of the selected pattern with its buy point, stop loss and target"></svg>
+<div class="ctrl">
+<button id="play" class="main" type="button">Play</button>
+<input id="day" type="range" min="0" max="100" value="100" aria-label="Day of the pattern">
+<span id="daylbl">Day 100</span>
+</div>
+</div>
+<div class="side">
+<div class="pickrow">
+<button id="prev" type="button" aria-label="Previous pattern">←</button>
+<select id="pick" aria-label="Choose a pattern"></select>
+<button id="next" type="button" aria-label="Next pattern">→</button>
+</div>
+<h3 id="rname"></h3>
+<p id="rshort"></p>
+<p id="phase"></p>
+<dl class="read" id="read"></dl>
+<p class="small">Example prices on a made-up stock, not a real one. Stop = pattern low, but never more than 8% below the buy point. Target 1 = +20%. Measured target = buy point + height of the pattern.</p>
+</div>
+</div>
+</div>
+</header>
+
+<section class="band" id="works">
+<div class="wrap">
+<h2>What works: tight bases in strong new listings, bought on heavy volume</h2>
+<p class="intro">The shape alone decides little. What matters more is how tight the pattern is, whether volume confirms the breakout and whether you keep losses small.</p>
+<div class="works">
+<div class="box">
+<h3>Measured in PatternScope</h3>
+<p class="small">Backtest on 632 NSE stocks listed in the last two years, about two years of daily data. Simple rule: buy the breakout, sell at +20% or −8%.</p>
+<div class="bars" id="mret"></div>
+<ul class="finds">
+<li><b>IPO base is the best so far:</b> +0.9% per trade over 172 breakouts. Cup &amp; handle only broke even over 77.</li>
+<li><b>Volume matters:</b> breakouts on 1.4× normal volume or more averaged +0.8%; weak-volume ones lost money.</li>
+<li><b>The edge comes from small losses:</b> winners averaged about +19%, losers about −8%, so about 1 win in 3 is enough.</li>
+<li><b>Market surprise:</b> breakouts while the Nifty was weak did better (+2.3%, 94 trades) than in uptrends (−0.3%, 155). Small sample from one market phase; don’t rely on it yet.</li>
+</ul>
+</div>
+<div class="box">
+<h3>My ranking for new NSE listings</h3>
+<p class="small">Judgement from classic trading books (O’Neil, Minervini, Darvas, Bulkowski) and how each pattern fits stocks with under two years of history. Not measured yet, except where a card says so.</p>
+<div class="tiers" id="tiers"></div>
+</div>
+</div>
+<h3 style="margin-top:30px">Five rules that make any pattern work better</h3>
+<div class="rules">
+<div class="rule"><b>1</b>Buy only after a day closes above the buy point, not when it pokes above it during the day.</div>
+<div class="rule"><b>2</b>Breakout volume at least 1.4× the 50-day average.</div>
+<div class="rule"><b>3</b>Buy within 5% of the buy point. Further up, skip it.</div>
+<div class="rule"><b>4</b>Stop loss at most 8% below entry, placed the same day.</div>
+<div class="rule"><b>5</b>Skip stocks with High manipulation risk, however good the chart.</div>
+</div>
+</div>
+</section>
+
+<section class="band sea" id="g-in"><div class="wrap"><h2>In PatternScope now</h2><p class="intro">The four patterns the scanner already finds every evening.</p><div class="cards" data-g="in"></div></div></section>
+<section class="band" id="g-next"><div class="wrap"><h2>Add next</h2><p class="intro">Common in young stocks, clear buy points and easy to detect in code. These should be added and backtested first.</p><div class="cards" data-g="next"></div></div></section>
+<section class="band sea" id="g-other"><div class="wrap"><h2>Other bullish patterns</h2><p class="intro">Worth knowing. Some are rare in new listings, some are hard to detect reliably in code.</p><div class="cards" data-g="other"></div></div></section>
+<section class="band" id="g-warn"><div class="wrap"><h2>Warning patterns</h2><p class="intro">Shapes that say “don’t buy” or “sell what you have”. Useful as exit alerts and for spotting manipulated stocks.</p><div class="cards" data-g="warn"></div></div></section>
+
+<footer class="band sea"><div class="wrap">
+<p>Patterns raise the odds. They never guarantee a result. Paper-trade first and always use a stop loss. This guide is for learning, not investment advice.</p>
+</div></footer>
+
+<script>
+{
+const G={in:"In PatternScope now",next:"Add next",other:"Other bullish",warn:"Warning"};
+const P=[
+{id:"cup",g:"in",name:"Cup & handle",pivot:100,low:93,target:128,bx:76,
+pts:[[0,62],[14,99],[20,90],[26,80],[32,74],[38,72],[44,74],[50,80],[56,90],[62,99],[66,96],[70,93.5],[74,97],[77,103],[86,110],[94,118],[100,124]],
+vol:[[0,.55],[14,.5],[38,.3],[60,.45],[66,.25],[74,.22],[76,1],[79,.7],[85,.5],[100,.45]],
+labels:[[14,99,"left rim","a"],[38,72,"cup","b"],[62,99,"right rim","a"],[70,93.5,"handle","b"],[77,103,"breakout","a"]],
+short:"A rounded dip and recovery, a small pause, then a break to new highs.",
+story:"The stock rose, then people who bought near the top sold on the way down. The slow, rounded bottom shows selling dried up gradually, not in a panic. As the price returns to the old high, the last nervous holders sell once more: that small dip is the handle. A close above the handle’s high means those sellers are gone.",
+spot:["A prior rise of 15% or more into the left rim","Cup 12–50% deep (best 15–35%), lasting 3 weeks to a year","U-shaped, not V: the price spends time near the bottom","Right rim within about 5% of the left rim","Handle 1–5 weeks long, 2–15% deep, in the upper half of the cup, on falling volume"],
+buy:"First close above the handle’s high (the right rim), within 5% of it.",
+stop:"Below the handle’s low, never more than 8% under your entry.",
+sell:"Sell half at +20%. Measured move: buy point + cup depth.",
+volt:"Volume shrinks in the handle and jumps to 1.4× normal or more on the breakout day.",
+trap:"V-shaped “cups” and handles that sink into the lower half of the cup usually fail.",
+fit:"Needs a few months of history, so it shows up in listings older than about 3–4 months.",
+verdict:"The best-known pattern, but in our test it only broke even. Use it with the strict volume rule.",
+r:[4,3,3],meas:"Measured: 77 breakouts, 31% won, +0.0% average per trade."},
+{id:"ipo",g:"in",name:"IPO base",pivot:96,low:78,target:114,bx:73,
+pts:[[0,58],[4,88],[6,95],[10,86],[14,80],[19,91],[25,79],[31,89],[38,80],[45,90],[52,82],[59,92],[64,86],[69,94],[74,100],[82,106],[90,113],[100,119]],
+vol:[[0,1],[6,.9],[12,.5],[30,.35],[60,.3],[70,.25],[73,1],[77,.65],[100,.45]],
+labels:[[6,95,"listing high","a"],[25,79,"sideways base","b"],[74,100,"breakout","a"]],
+short:"After listing, the stock moves sideways below its first high, then breaks out.",
+story:"A new listing has no old buyers waiting to sell at higher prices. After the first excitement, quick flippers sell and the price moves sideways. Once they are out, a close above the listing-time high means demand has taken over, and there is no overhead supply to stop it.",
+spot:["Listed within the last 12 months","A clear high after listing: that is the buy point","A sideways base of at least 3 weeks, less than 50% deep","The price comes back within about 6% of the high"],
+buy:"First close above the post-listing high.",
+stop:"The base low, capped at 8% below entry. Bases are often deep, so the cap is used a lot.",
+sell:"Sell half at +20%. Measured move: high + base depth.",
+volt:"Quiet while the base forms; 1.4× normal or more on the breakout.",
+trap:"Buying the listing-day spike itself. Wait for the base.",
+fit:"Made for new listings. This is the core pattern of PatternScope.",
+verdict:"Our best measured pattern so far: a small but positive edge.",
+r:[4,5,4],meas:"Measured: 172 breakouts, 33% won, +0.9% average per trade."},
+{id:"vcp",g:"in",name:"VCP (tightening pullbacks)",pivot:97,low:93,target:120,bx:68,
+pts:[[0,56],[10,96],[18,75],[28,96],[36,84],[45,96],[51,90],[57,96],[62,93],[66,96],[69,100],[78,107],[88,114],[100,121]],
+vol:[[0,.6],[10,.55],[18,.7],[30,.5],[45,.4],[57,.28],[65,.18],[68,1],[72,.7],[100,.5]],
+labels:[[18,75,"−22%","b"],[36,84,"−13%","b"],[51,90,"−6%","b"],[62,93,"−3%","b"],[69,100,"breakout","a"]],
+short:"Each pullback is smaller than the one before, then the price breaks out.",
+story:"Every dip shakes out a group of sellers. When the dips keep shrinking (22%, then 13%, then 6%, then 3%), fewer sellers are left each time. The quiet, tight right side shows supply is used up, so a small push from buyers moves the price fast.",
+spot:["2 to 4 pullbacks, each smaller than the last","The last pullback under about 10%","Volume in the last 10 days below 80% of the 50-day average","Stock in an uptrend, above its 50-day average"],
+buy:"Close above the high of the last, tightest pullback.",
+stop:"Below the low of the last pullback: often only 3–6% away, so the risk is small.",
+sell:"Sell half at +20%, then trail with the 20-day average.",
+volt:"The key clue: very low volume at the tightest point, then a surge on breakout.",
+trap:"Counting random wiggles as contractions. The dips must clearly shrink.",
+fit:"Common in strong listings 2–6 months after listing.",
+verdict:"Very good reward for the risk, because the stop is tight. Not in our backtest yet.",
+r:[4,3,3],meas:"Found live by the scanner; not in the backtest yet."},
+{id:"flag",g:"in",name:"Bull flag",pivot:92,low:81,target:127,bx:50,
+pts:[[0,56],[8,57],[16,72],[24,91],[28,86],[31,89],[35,83],[38,86],[42,81.5],[46,86],[49,90],[52,96],[62,104],[76,114],[100,124]],
+vol:[[0,.35],[10,.6],[22,1],[26,.5],[40,.25],[48,.22],[50,1],[54,.7],[100,.45]],
+labels:[[16,72,"pole","a"],[38,86,"flag","a"],[52,96,"breakout","a"]],
+short:"A sharp rise (the pole), a short gentle drift down (the flag), then the next leg up.",
+story:"A fast rise on big volume shows strong buyers. The flag is a short rest where some take profits, but the price barely falls because buyers keep absorbing the selling. When the price leaves the flag upward, the original buyers are back in control.",
+spot:["Pole: +20% or more in 1–3 weeks on high volume","Flag: 1–3 weeks, drifting down or sideways","The flag gives back less than 38% of the pole (never more than half)","Flag volume well below pole volume"],
+buy:"Close above the top of the flag (the pole high).",
+stop:"Below the flag’s low.",
+sell:"Sell half at +20%. Measured move: breakout + pole length.",
+volt:"Heavy on the pole, light in the flag, heavy again on the breakout.",
+trap:"A “flag” that gives back more than half of the pole is just a failed rally.",
+fit:"Very common in hot new listings and theme stocks.",
+verdict:"Works well in strong markets and fails fast in weak ones. Keep the stop tight.",
+r:[3,4,4],meas:"Found live by the scanner; not in the backtest yet."},
+
+{id:"dbl",g:"next",name:"Double bottom (W)",pivot:88,low:69,target:106,bx:66,
+pts:[[0,99],[10,90],[18,79],[24,71],[30,80],[36,87],[42,78],[48,69],[54,76],[60,84],[64,86],[67,91],[76,97],[88,104],[100,110]],
+vol:[[0,.5],[24,.9],[36,.4],[48,.45],[60,.4],[66,1],[70,.65],[100,.45]],
+labels:[[24,71,"1st low","b"],[36,87,"middle peak","a"],[48,69,"2nd low","b"],[67,91,"breakout","a"]],
+short:"The price falls twice to about the same low, then breaks above the middle peak.",
+story:"The first low is where buyers first appear. The bounce fails and the price returns to test whether those buyers are still there. If the second low holds, or dips slightly below the first and recovers (shaking out stop losses), buyers have won. The break above the middle peak confirms it.",
+spot:["Two lows within about 3–5% of each other, at least 2–3 weeks apart","A slight undercut of the first low on the second is a good sign","Middle peak 10% or more above the lows","Best inside a base after a prior rise, not in a long downtrend"],
+buy:"Close above the middle peak of the W.",
+stop:"Below the second low, capped at 8%.",
+sell:"Sell half at +20%. Measured move: middle peak + (middle peak − lows).",
+volt:"Lighter volume on the second low than the first; strong volume on the break.",
+trap:"Buying at the second low before it is confirmed. It can still break down.",
+fit:"Common in new listings that fell after listing and are recovering.",
+verdict:"Reliable and easy to detect in code. A top candidate to add next.",
+r:[4,4,4],meas:"Not in PatternScope yet."},
+{id:"flat",g:"next",name:"Flat base",pivot:95,low:87,target:103,bx:68,
+pts:[[0,52],[10,70],[20,94],[25,89],[30,93.5],[36,88],[42,93],[48,87.5],[54,92],[60,89],[66,94],[70,99],[80,105],[90,111],[100,116]],
+vol:[[0,.6],[18,.7],[26,.4],[50,.3],[66,.25],[69,1],[73,.6],[100,.45]],
+labels:[[20,94,"after a rise","a"],[48,87.5,"tight range, under 15%","b"],[70,99,"breakout","a"]],
+short:"After a rise, the price moves sideways in a tight range (under 15%) for 5 weeks or more.",
+story:"The stock has already risen, but instead of falling back it rests in a narrow range. Holders are not selling even with a profit in hand: that is strength. It often forms right after a cup & handle breakout, giving a second chance to buy.",
+spot:["A prior rise of 20% or more","Range under about 15% from top to bottom","At least 5 weeks long","Price stays above the 50-day average"],
+buy:"Close above the top of the range.",
+stop:"Below the range low, usually within 8% anyway.",
+sell:"Sell half at +20%, then trail with the 20-day average.",
+volt:"Quiet inside the range, a jump on the breakout.",
+trap:"A range that keeps widening, or sinks below the 50-day average, is not a flat base.",
+fit:"Appears in new listings that held on to their gains.",
+verdict:"Simple, tight stop, and a good second entry. A top candidate to add next.",
+r:[4,4,5],meas:"Not in PatternScope yet."},
+{id:"htf",g:"next",name:"High tight flag",pivot:100,low:86,target:148,bx:55,
+pts:[[0,50],[6,52],[14,64],[22,82],[30,99],[34,92],[38,95],[44,86.5],[49,93],[53,97],[56,104],[66,118],[80,132],[100,146]],
+vol:[[0,.35],[10,.7],[26,1],[32,.5],[44,.25],[52,.2],[55,1],[60,.75],[100,.5]],
+labels:[[12,86,"+90% in 4–8 weeks","a"],[44,86.5,"only −14%","b"],[56,104,"breakout","a"]],
+short:"The price nearly doubles in 4–8 weeks, then rests only 10–25% before going higher.",
+story:"Such a fast rise usually means a big change in the company’s story, with strong buyers who will not sell. The small rest shows they are holding on. These are rare, but the moves that follow can be very large.",
+spot:["A rise of about 90–100% in 4–8 weeks","A pullback of only 10–25% over 3–5 weeks","Volume dries up during the pullback"],
+buy:"Close above the high of the flag.",
+stop:"Below the flag low, capped at 8%. Use a smaller position.",
+sell:"Sell half at +20%, then trail: winners can run much further.",
+volt:"Huge on the run-up, very quiet in the flag.",
+trap:"In small, thinly traded stocks this exact shape can be a pump-and-dump. Check the manipulation risk first.",
+fit:"New listings are where most of these appear.",
+verdict:"Widely rated one of the strongest bullish patterns, but rare and risky in small stocks.",
+r:[5,2,4],meas:"Not in PatternScope yet."},
+{id:"asc",g:"next",name:"Ascending triangle",pivot:90,low:84,target:106,bx:71,
+pts:[[0,60],[10,89],[18,74],[28,89],[36,79],[46,89],[54,84],[62,89],[68,86.5],[73,95],[82,101],[92,106],[100,110]],
+vol:[[0,.6],[10,.6],[30,.45],[50,.35],[66,.25],[72,1],[76,.6],[100,.45]],
+labels:[[28,89,"same top","a"],[18,74,"rising lows","b"],[73,95,"breakout","a"]],
+short:"A flat top and rising lows: buyers keep paying more until sellers at the top give up.",
+story:"A seller has a big order sitting at one price, so every rally stops at the same level. But each pullback stops higher than the last, so buyers are getting more eager. Eventually the seller at the top runs out of shares and the price breaks through.",
+spot:["At least 2 touches of the same top, within about 2%","At least 2 higher lows","3–12 weeks long"],
+buy:"Close above the flat top.",
+stop:"Below the last higher low.",
+sell:"Sell half at +20%. Measured move: top + height of the triangle at its start.",
+volt:"Shrinks as the triangle narrows, then expands on the breakout.",
+trap:"A breakout very late, at the tip of the triangle, often fails.",
+fit:"Common in all stocks, new listings included.",
+verdict:"Clear buy point and tight stop. A top candidate to add next.",
+r:[4,4,4],meas:"Not in PatternScope yet."},
+
+{id:"cupnh",g:"other",name:"Cup without handle",pivot:100,low:74,target:126,bx:61,
+pts:[[0,62],[14,99],[20,90],[26,80],[32,75],[38,74],[44,76],[50,82],[56,92],[60,99],[63,104],[74,111],[86,117],[100,121]],
+vol:[[0,.55],[14,.5],[38,.3],[54,.55],[61,1],[66,.7],[100,.45]],
+labels:[[14,99,"left rim","a"],[38,74,"cup","b"],[63,104,"breakout","a"]],
+short:"A cup that breaks out straight away, without the small pause.",
+story:"The same story as the cup & handle, but buyers are so strong that they don’t allow the last shake-out. The buy point is the high of the left rim.",
+spot:["Same cup rules as the cup & handle","No handle: the price goes straight through the left rim high"],
+buy:"Close above the left rim high.",
+stop:"8% below entry. The cup low is usually too far away.",
+sell:"Sell half at +20%. Measured move: rim + cup depth.",
+volt:"Rising volume up the right side and on the break.",
+trap:"Without a handle, the stock more often stalls at the old high. Many traders wait for a handle.",
+fit:"Same as the cup & handle.",
+verdict:"Works, but less reliable than with a handle. An easy add-on to the existing cup code.",
+r:[3,3,4],meas:"Not in PatternScope yet."},
+{id:"saucer",g:"other",name:"Saucer (rounding bottom)",pivot:100,low:80,target:120,bx:82,
+pts:[[0,99],[10,93],[20,87],[30,83],[40,81],[50,81],[60,84],[70,89],[78,95],[81,99],[84,103],[92,109],[100,114]],
+vol:[[0,.6],[20,.4],[45,.2],[70,.4],[82,1],[86,.65],[100,.5]],
+labels:[[0,99,"left edge","b"],[45,81,"slow, wide bottom","b"],[84,103,"breakout","a"]],
+short:"A very wide, shallow, slow cup that takes months to form.",
+story:"Selling fades very slowly over months, and buying returns just as slowly. The long time shows a real change in who owns the stock.",
+spot:["A wide, shallow U, often 6 months or more","No sharp moves inside","Volume follows the same U: lowest at the bottom"],
+buy:"Close above the high of the left edge.",
+stop:"8% below entry.",
+sell:"Sell half at +20%, then trail.",
+volt:"U-shaped volume: higher at the edges, lowest at the bottom.",
+trap:"It takes so long that people lose patience, and the breakout can be slow too.",
+fit:"Rare in new listings: they don’t have enough history yet.",
+verdict:"Strong but rare, and too slow for listings under two years old.",
+r:[4,1,3],meas:"Not in PatternScope yet."},
+{id:"pennant",g:"other",name:"Pennant",pivot:88,low:82.5,target:122,bx:47,
+pts:[[0,55],[8,58],[18,87.5],[23,81],[28,86.5],[33,82.5],[38,85.5],[42,83.5],[45,85],[48,91],[58,99],[74,110],[100,120]],
+vol:[[0,.35],[12,.8],[18,1],[24,.45],[44,.2],[47,1],[51,.65],[100,.45]],
+labels:[[12,70,"pole","a"],[38,85.5,"pennant","a"],[48,91,"breakout","a"]],
+short:"Like a bull flag, but the pause narrows into a small triangle.",
+story:"The same as the bull flag: a strong pole, then a short rest. Here the rest gets tighter and tighter, showing buyers and sellers are both waiting for the next move.",
+spot:["A pole of 20% or more in a few weeks","A small, narrowing triangle lasting 1–3 weeks","Volume shrinking inside the pennant"],
+buy:"Close above the pennant’s upper line.",
+stop:"Below the pennant’s low.",
+sell:"Sell half at +20%. Measured move: breakout + pole length.",
+volt:"Big on the pole, light in the pennant.",
+trap:"Pennants that last more than 3–4 weeks lose their energy.",
+fit:"Common in fast-moving new listings.",
+verdict:"Similar to the bull flag; it can be added by extending the flag code.",
+r:[3,3,3],meas:"Not in PatternScope yet."},
+{id:"darvas",g:"other",name:"Darvas box",pivot:90,low:80,target:108,bx:62,
+pts:[[0,58],[14,89],[20,81],[28,89],[36,80.5],[44,88.5],[52,81.5],[60,89],[63,92],[67,97],[72,101],[78,98],[84,103],[90,100],[100,108]],
+vol:[[0,.5],[14,.55],[30,.4],[58,.35],[64,1],[68,.6],[84,.8],[100,.5]],
+labels:[[28,89,"box top","a"],[36,80.5,"box bottom","b"],[67,97,"breakout","a"],[84,103,"next box","a"]],
+short:"The price bounces inside a clear box. A close above the box top is the buy signal.",
+story:"Nicolas Darvas, a dancer who taught himself to trade, bought only when a stock broke out of a box to a new high, then moved his stop up to the bottom of each new box. It is a simple way to ride a trend step by step.",
+spot:["A top touched at least twice and not broken for 3+ days","A bottom touched at least twice","Price near its 52-week high"],
+buy:"Close above the box top.",
+stop:"Bottom of the box, capped at 8%. Then raise it to the bottom of each new box.",
+sell:"No fixed target: keep raising the stop as new boxes form.",
+volt:"Volume should rise on each breakout to a new box.",
+trap:"Boxes wider than about 15% put the stop too far away.",
+fit:"Works on any trending stock.",
+verdict:"Very simple rules with a built-in trailing stop. Good for beginners.",
+r:[3,3,5],meas:"Not in PatternScope yet."},
+{id:"tight",g:"other",name:"3 weeks tight",pivot:96,low:93,target:115,bx:68,
+pts:[[0,55],[14,70],[28,86],[38,95],[44,93.5],[48,95],[52,94],[56,95],[60,94.2],[64,95],[67,95.5],[70,99],[80,105],[90,110],[100,114]],
+vol:[[0,.5],[30,.7],[40,.35],[60,.2],[66,.2],[68,1],[72,.6],[100,.45]],
+labels:[[28,86,"prior rise","a"],[52,94,"3 tight weekly closes","b"],[70,99,"breakout","a"]],
+short:"Three weekly closes almost equal, after a rise. Big holders are not selling.",
+story:"When a stock closes at nearly the same price for three weeks, the large funds that own it are sitting tight. It is usually a place to add to a winner, not a first entry.",
+spot:["A prior rise into the tight area","3 weekly closes within about 1–1.5% of each other","Low volume during those weeks"],
+buy:"Close above the high of the tight weeks.",
+stop:"Below the low of the tight weeks.",
+sell:"Sell half at +20%, or trail with the 20-day average.",
+volt:"Very low during the tight weeks.",
+trap:"It needs weekly closes; on a daily chart it is easy to mistake noise for tightness.",
+fit:"Appears in strong listings a few months old.",
+verdict:"Best as an add-on signal in a stock you already own and like.",
+r:[3,2,4],meas:"Not in PatternScope yet."},
+{id:"ihs",g:"other",name:"Inverse head & shoulders",pivot:90,low:80,target:114,bx:75,
+pts:[[0,100],[8,88],[14,79],[20,86],[24,89],[30,77],[38,66],[45,78],[52,89],[58,84],[64,80],[70,86],[74,89],[77,94],[86,102],[100,112]],
+vol:[[0,.6],[14,.7],[38,.8],[52,.5],[64,.35],[72,.45],[75,1],[80,.65],[100,.5]],
+labels:[[14,79,"left shoulder","b"],[38,66,"head","b"],[64,80,"right shoulder","b"],[52,89,"neckline","a"],[77,94,"breakout","a"]],
+short:"Three dips, the middle one deepest. A break above the neckline ends a downtrend.",
+story:"The left shoulder and the head are the end of the selling. The right shoulder stops higher than the head, so sellers are weaker. The neckline joins the two bounce highs; breaking it confirms the turn.",
+spot:["Three lows, the middle one (the head) lowest","Shoulders roughly equal in depth and length","A neckline across the two peaks","Comes after a clear downtrend"],
+buy:"Close above the neckline.",
+stop:"Below the right shoulder, capped at 8%.",
+sell:"Sell half at +20%. Measured move: neckline + (neckline − head).",
+volt:"Growing on the rise from the right shoulder and on the break.",
+trap:"It is a bottoming pattern: the stock is still weak overall, often below its 200-day average.",
+fit:"Seen in listings that fell hard after their IPO.",
+verdict:"A reliable reversal, but a different style from PatternScope’s momentum patterns.",
+r:[4,3,2],meas:"Not in PatternScope yet."},
+{id:"wedge",g:"other",name:"Falling wedge",pivot:78,low:72,target:100,bx:66,
+pts:[[0,100],[8,87],[14,93],[24,80],[30,86],[40,75],[46,80],[54,72.5],[58,76.5],[62,73],[65,77],[68,82],[78,89],[90,96],[100,101]],
+vol:[[0,.7],[24,.55],[46,.4],[60,.25],[66,1],[70,.65],[100,.5]],
+labels:[[14,93,"lower highs","a"],[40,75,"lower lows","b"],[68,82,"breakout","a"]],
+short:"Two falling lines that come together; selling slows, then the price breaks upward.",
+story:"The price is still falling, but each fall is smaller and the range keeps narrowing. Sellers are losing energy. A break above the upper line often starts a sharp rebound.",
+spot:["Lower highs and lower lows, both lines sloping down","The two lines come together","At least 2 touches on each line"],
+buy:"Close above the upper falling line.",
+stop:"Below the last low.",
+sell:"The start of the wedge, its highest point.",
+volt:"Falling inside the wedge, rising on the breakout.",
+trap:"Drawing the lines is subjective, so it is hard to detect reliably in code.",
+fit:"Seen after a post-listing fall.",
+verdict:"Useful to know, harder to automate.",
+r:[3,3,2],meas:"Not in PatternScope yet."},
+
+{id:"hs",g:"warn",name:"Head & shoulders",pivot:78,target:54,bx:73,
+pts:[[0,58],[8,76],[14,89],[20,82],[24,78.5],[31,92],[38,101],[44,90],[50,78.5],[56,84],[62,89],[68,83],[72,79],[76,73],[86,65],[100,57]],
+vol:[[0,.5],[14,.6],[38,.75],[62,.35],[73,1],[78,.7],[100,.55]],
+labels:[[14,89,"left shoulder","a"],[38,101,"head","a"],[62,89,"right shoulder","a"],[50,78.5,"neckline","b"],[76,73,"breakdown","b"]],
+short:"Three peaks, the middle highest. A break below the neckline warns the uptrend is over.",
+story:"The head is the last big push of buyers. The right shoulder fails lower, so buyers are tired. When the price breaks the neckline, the line under the two dips, holders rush to sell.",
+spot:["Three peaks, the middle one highest","A neckline joining the two dips","Right shoulder on lower volume than the head"],
+act:"Don’t buy. If you own it, sell on a close below the neckline.",
+sell:"Expected fall: neckline − (head − neckline).",
+volt:"Weaker on the right shoulder, heavy on the breakdown.",
+trap:"Selling too early, before the neckline actually breaks.",
+fit:"Common in new listings after the first hype fades.",
+verdict:"Valuable as an exit warning for trades you already hold.",
+r:[4,3,3],meas:"Not in PatternScope yet."},
+{id:"dtop",g:"warn",name:"Double top (M)",pivot:82,target:64,bx:62,
+pts:[[0,58],[10,80],[20,99],[27,90],[34,82.5],[41,91],[48,99],[54,90],[60,83],[64,79],[72,73],[86,67],[100,63]],
+vol:[[0,.5],[20,.8],[34,.4],[48,.5],[62,1],[66,.7],[100,.5]],
+labels:[[20,99,"1st top","a"],[48,99,"2nd top","a"],[34,82.5,"middle dip","b"],[64,79,"breakdown","b"]],
+short:"The price fails twice at the same high, then falls through the middle dip.",
+story:"Sellers are waiting at that high. The second failure confirms it. A break below the dip between the two peaks shows buyers have given up.",
+spot:["Two peaks within about 3% of each other, weeks apart","A dip between them of 10% or more","The second peak on lower volume"],
+act:"Avoid buying near the twin peaks. Sell on a close below the middle dip.",
+sell:"Expected fall: middle dip − (peak − middle dip).",
+volt:"Lower on the second peak, heavy on the breakdown.",
+trap:"A third try can still break out; wait for the break of the middle dip before acting.",
+fit:"Very common after the post-listing high.",
+verdict:"Easy to detect in code: a good warning for the scanner.",
+r:[3,4,4],meas:"Not in PatternScope yet."},
+{id:"climax",g:"warn",name:"Climax top",pivot:84,target:70,bx:81,
+pts:[[0,50],[20,58],[36,66],[46,74],[52,84],[56,97],[59,112],[61,124],[63,128],[65,118],[67,106],[70,99],[78,88],[88,79],[100,72]],
+vol:[[0,.25],[40,.3],[52,.5],[58,.8],[62,1],[64,.95],[68,.7],[80,.45],[100,.35]],
+labels:[[46,74,"steady rise","b"],[44,99,"near-vertical jump","a"],[63,128,"record volume top","a"],[78,89,"collapse","a"]],
+short:"A sudden near-vertical jump on record volume, often the last burst before a fall.",
+story:"Late, excited buyers pile in at any price, often after news or tips. Once the last buyer has bought, nobody is left, and the price collapses. In small stocks this is the classic pump-and-dump shape.",
+spot:["Price up 25–50% or more in 1–3 weeks, and speeding up","The biggest volume day in the stock’s history","The biggest one-day gain comes near the top","Gaps up several days in a row"],
+act:"Don’t chase it. If you own it, sell into the strength.",
+sell:"It often gives back most of the jump.",
+volt:"Record volume at or near the top.",
+trap:"Believing the hype. This overlaps with the manipulation-risk check.",
+fit:"Very common in small new listings and operator-driven stocks.",
+verdict:"The most useful warning for your original goal: spotting manipulated stocks.",
+r:[4,3,4],meas:"Partly covered by PatternScope’s manipulation-risk score."}
+];
+const TIERS=[
+["Use first","t1",["ipo","flat","vcp","dbl"]],
+["Use with care","t2",["cup","asc","flag","htf","cupnh"]],
+["Learn, don’t automate yet","t3",["pennant","darvas","tight","ihs","wedge","saucer"]],
+["Warnings worth adding","w",["climax","dtop","hs"]]];
+const MEAS=[["Cup & handle",77,0.0003],["IPO base",172,0.0094],["All breakouts",249,0.0066],["Volume 1.4× or more",206,0.0083],["Weak volume",43,-0.0015]];
+
+const $=i=>document.getElementById(i);
+const byId=Object.fromEntries(P.map(p=>[p.id,p]));
+const rup=v=>"₹"+(Math.round(v*10)/10).toLocaleString("en-IN");
+const pct=v=>(v>=0?"+":"−")+Math.abs(v*100).toFixed(1)+"%";
+function interp(pts,x){
+if(x<=pts[0][0])return pts[0][1];
+for(let k=0;k<pts.length-1;k++){const a=pts[k],b=pts[k+1];if(x<=b[0]){const t=(x-a[0])/(b[0]-a[0]),e=(1-Math.cos(Math.PI*t))/2;return a[1]+(b[1]-a[1])*e;}}
+return pts[pts.length-1][1];}
+function lin(pts,x){
+if(x<=pts[0][0])return pts[0][1];
+for(let k=0;k<pts.length-1;k++){const a=pts[k],b=pts[k+1];if(x<=b[0])return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]);}
+return pts[pts.length-1][1];}
+const noise=x=>0.55*Math.sin(x*2.3)+0.3*Math.sin(x*5.7+1.3)+0.15*Math.sin(x*11.1+0.4);
+const N=140;
+function series(p){const a=[];for(let i=0;i<=N;i++){const x=i*100/N;a.push([x,interp(p.pts,x)+0.6*noise(x)]);}return a;}
+function vols(p){return series(p).map(([x])=>[x,Math.max(0.06,Math.min(1,lin(p.vol,x)+0.07*noise(x*1.9+3)))]);}
+function levels(p){
+if(p.g==="warn")return{warn:true,pivot:p.pivot,target:p.target};
+const cap=p.pivot*0.92,stop=Math.max(p.low,cap);
+return{pivot:p.pivot,zone:p.pivot*1.05,stop,capUsed:p.low<cap,low:p.low,t1:p.pivot*1.2,target:p.target};}
+
+/* picker */
+$("pick").innerHTML=Object.entries(G).map(([g,lab])=>`<optgroup label="${lab}">`+P.filter(p=>p.g===g).map(p=>`<option value="${p.id}">${p.name}</option>`).join("")+"</optgroup>").join("");
+
+let cur=P[0],day=100,timer=null;
+const svg=$("chart");
+function draw(){
+const p=cur,W=svg.clientWidth||700,H=svg.clientHeight||400;
+svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+const s=series(p),v=vols(p),L=levels(p);
+const lv=[L.pivot,L.target].concat(L.warn?[]:[L.stop,L.zone]);
+const ys=s.map(a=>a[1]).concat(lv);
+let lo=Math.min(...ys),hi=Math.max(...ys);const pd=(hi-lo)*0.08;lo-=pd;hi+=pd;
+const pl=10,pr=Math.min(150,W*0.24),pt=14,ph=H*0.76-pt,vy=H*0.8,vh=H*0.18;
+const X=x=>pl+x/100*(W-pl-pr),Y=y=>pt+(hi-y)/(hi-lo)*ph;
+const after=day>=p.bx;
+let o="";
+if(!L.warn)o+=`<rect x="${X(0)}" y="${Y(L.zone)}" width="${X(100)-X(0)}" height="${Y(L.pivot)-Y(L.zone)}" fill="var(--zone)" opacity=".7"/>`;
+const line=(y,col,dash,txt)=>`<line x1="${X(0)}" x2="${X(100)}" y1="${Y(y)}" y2="${Y(y)}" stroke="${col}" stroke-width="2" stroke-dasharray="${dash}"/>`+
+`<text x="${W-4}" y="${Y(y)+5}" text-anchor="end" fill="${col}" font-size="13" font-weight="600" stroke="var(--panel)" stroke-width="4" paint-order="stroke">${W<560?txt.replace(/^(Buy point|Jump began|Support|Expected) /,""):txt}</text>`;
+if(L.warn){
+o+=line(L.pivot,"var(--brown)","7 6",(p.id==="climax"?"Jump began ":"Support ")+rup(L.pivot));
+if(after)o+=line(L.target,"var(--brown)","2 5","Expected "+rup(L.target));
+}else{
+o+=line(L.pivot,"var(--ink)","7 6","Buy point "+rup(L.pivot));
+o+=line(L.stop,"var(--brown)","","Stop "+rup(L.stop));
+if(after)o+=line(L.target,"var(--mag)","2 5","Target "+rup(L.target));
+}
+/* volume */
+const bw=Math.max(1.5,(W-pl-pr)/N*0.7);
+o+=v.filter(a=>a[0]<=day).map(([x,val])=>{const hot=x>=p.bx&&x<=p.bx+3;return `<rect x="${X(x)-bw/2}" y="${vy+vh*(1-val)}" width="${bw}" height="${vh*val}" fill="${hot?(L.warn?"var(--brown)":"var(--mag)"):"var(--soft)"}" opacity="${hot?1:.35}"/>`;}).join("");
+o+=`<text x="${X(0)}" y="${vy-4}" fill="var(--soft)" font-size="12">Volume</text>`;
+/* price */
+const path=arr=>arr.map((a,i)=>(i?"L":"M")+X(a[0]).toFixed(1)+" "+Y(a[1]).toFixed(1)).join(" ");
+const pre=s.filter(a=>a[0]<=Math.min(day,p.bx)),post=s.filter(a=>a[0]>=p.bx&&a[0]<=day);
+o+=`<path d="${path(pre)}" fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linejoin="round"/>`;
+if(post.length>1)o+=`<path d="${path(post)}" fill="none" stroke="${L.warn?"var(--brown)":"var(--mag)"}" stroke-width="3.4" stroke-linejoin="round"/>`;
+/* labels */
+o+=p.labels.filter(l=>l[0]<=day+0.5).map(([x,y,t,pos])=>{const yy=pos==="a"?Y(y)-12:Y(y)+22;const anchor=x<8?"start":x>92?"end":"middle";
+return `<text x="${X(x)}" y="${yy}" text-anchor="${anchor}" font-size="14" font-weight="600" fill="var(--ink)" stroke="var(--panel)" stroke-width="4" paint-order="stroke">${t}</text>`;}).join("");
+const last=s.filter(a=>a[0]<=day).pop();
+if(last)o+=`<circle cx="${X(last[0])}" cy="${Y(last[1])}" r="5" fill="${after?(L.warn?"var(--brown)":"var(--mag)"):"var(--ink)"}"/>`;
+svg.innerHTML=o;
+$("daylbl").textContent="Day "+day;
+const ph2=$("phase");
+if(!after){ph2.className="";ph2.textContent=L.warn?"Forming: watch the support line. Nothing has broken yet.":"Forming: nothing to buy yet. Wait for a close above the buy point.";}
+else if(L.warn){ph2.className="warn";ph2.textContent=p.act;}
+else{ph2.className="go";ph2.textContent="Breakout: a close above the buy point on heavy volume. This is the buy signal.";}
+}
+function readout(){
+const p=cur,L=levels(p);
+$("rname").textContent=p.name;$("rshort").textContent=p.short;
+let rows;
+if(L.warn)rows=[[p.id==="climax"?"Where the jump began":"Support (break level)",rup(L.pivot)],["Expected move",rup(L.target)+" ("+pct(L.target/L.pivot-1)+")"]];
+else{const rr=(L.t1-L.pivot)/(L.pivot-L.stop);
+rows=[["Buy point",rup(L.pivot)],["Buy zone",rup(L.pivot)+" – "+rup(L.zone)],
+["Stop loss",rup(L.stop)+" ("+pct(L.stop/L.pivot-1)+")"],
+["Why that stop",L.capUsed?"Pattern low "+rup(L.low)+" is too far, so the 8% cap":"Pattern low"],
+["Target 1, sell half",rup(L.t1)+" (+20%)"],["Measured target",rup(L.target)+" ("+pct(L.target/L.pivot-1)+")"],
+["Reward / risk",rr.toFixed(1)+" : 1"]];}
+$("read").innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("");
+}
+function choose(id,scroll){
+cur=byId[id]||P[0];$("pick").value=cur.id;stop();day=100;$("day").value=100;readout();draw();
+if(scroll)$("explorer").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});}
+function stop(){if(timer){clearInterval(timer);timer=null;}$("play").textContent="Play";}
+function play(){
+if(timer){stop();return;}
+if(matchMedia("(prefers-reduced-motion: reduce)").matches){day=100;$("day").value=100;draw();return;}
+if(day>=100)day=0;$("play").textContent="Pause";
+timer=setInterval(()=>{day=Math.min(100,day+1);$("day").value=day;draw();if(day>=100)stop();},55);}
+$("play").addEventListener("click",play);
+$("day").addEventListener("input",e=>{stop();day=+e.target.value;draw();});
+$("pick").addEventListener("change",e=>choose(e.target.value));
+const step=d=>{const i=P.indexOf(cur);choose(P[(i+d+P.length)%P.length].id);};
+$("prev").addEventListener("click",()=>step(-1));
+$("next").addEventListener("click",()=>step(1));
+
+/* what works */
+const mx=0.012;
+$("mret").innerHTML=MEAS.map(([n,t,r])=>{const z=50,w=Math.abs(r)/mx*50;const left=r>=0?z:z-w;
+return `<div class="bar"><span>${n} <span class="small">(${t})</span></span><div class="track"><i class="${r>=0?"pos":"neg"}" style="left:${left}%;width:${Math.max(w,0.8)}%"></i><span class="zero" style="left:50%"></span></div><b>${pct(r)}</b></div>`;}).join("")+
+`<p class="small" style="margin:4px 0 0">Average return per trade (number of trades). Line in the middle = 0%.</p>`;
+$("tiers").innerHTML=TIERS.map(([t,c,ids])=>`<div class="tier"><h4>${t}</h4><div class="chips">${ids.map(i=>`<a class="${c}" href="#${i}">${byId[i].name}</a>`).join("")}</div></div>`).join("");
+
+/* cards */
+function thumb(p){
+const s=series(p),ys=s.map(a=>a[1]),lo=Math.min(...ys),hi=Math.max(...ys);
+const X=x=>x,Y=y=>56-(y-lo)/(hi-lo)*52;
+const pts=arr=>arr.map(a=>X(a[0]).toFixed(1)+","+Y(a[1]).toFixed(1)).join(" ");
+const col=p.g==="warn"?"var(--brown)":"var(--mag)";
+return `<svg class="thumb" viewBox="0 0 100 60" preserveAspectRatio="none" role="img" aria-label="Shape of the ${p.name} pattern">
+<line x1="0" x2="100" y1="${Y(p.pivot)}" y2="${Y(p.pivot)}" stroke="var(--soft)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>
+<polyline points="${pts(s.filter(a=>a[0]<=p.bx))}" fill="none" stroke="var(--ink)" stroke-width="2.2" vector-effect="non-scaling-stroke"/>
+<polyline points="${pts(s.filter(a=>a[0]>=p.bx))}" fill="none" stroke="${col}" stroke-width="2.8" vector-effect="non-scaling-stroke"/></svg>`;}
+const RL=["Reliability","Seen in new listings","Easy to detect in code"];
+function card(p){
+const w=p.g==="warn";
+const trade=w?[["What to do",p.act],["Expected move",p.sell],["Volume clue",p.volt]]:[["Buy",p.buy],["Stop loss",p.stop],["Sell",p.sell]];
+return `<article class="card${w?" warnc":""}" id="${p.id}">
+<div class="cside">${thumb(p)}<p class="tag ${p.g}">${G[p.g]}</p>
+<div class="rate">${p.r.map((n,i)=>`<span>${RL[i]}</span><em>${n}/5</em><div class="rt"><i style="width:${n*20}%"></i></div>`).join("")}</div>
+<button type="button" data-show="${p.id}">Show on the chart</button></div>
+<div class="cbody"><h3>${p.name}</h3><p class="lead" style="margin-top:8px">${p.short}</p><p>${p.story}</p>
+<h4>How to spot it</h4><ul>${p.spot.map(x=>`<li>${x}</li>`).join("")}</ul>
+<dl class="trade">${trade.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>
+${w?"":`<p><b>Volume clue:</b> ${p.volt}</p>`}
+<p><b>Common trap:</b> ${p.trap}</p><p><b>In new listings:</b> ${p.fit}</p>
+<p class="verdict">${p.verdict}</p><p class="meas">${p.meas}</p></div></article>`;}
+document.querySelectorAll(".cards").forEach(el=>{el.innerHTML=P.filter(p=>p.g===el.dataset.g).map(card).join("");});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-show]");if(b)choose(b.dataset.show,true);});
+
+const ro=new ResizeObserver(draw);ro.observe(svg);
+choose("cup");
+}
+</script>
+</body>
+</html>

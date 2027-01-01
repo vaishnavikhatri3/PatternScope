@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PatternScope – chart pattern scanner for new listings</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 4q2 9 7 9t7-9' fill='none' stroke='%234f46e5' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">◔</span> PatternScope <small>new-listing pattern scanner · Indian companies on NSE</small></div>
+  <nav>
+    <button class="tab active" data-view="scanner">Scanner</button>
+    <button class="tab" data-view="chart">Chart</button>
+    <button class="tab" data-view="trades">My Trades</button>
+    <button class="tab" data-view="backtest">Backtest</button>
+    <button class="tab" data-view="learn">Learn</button>
+    <a class="tablink" href="/patterns" target="_blank" rel="noopener">Patterns guide</a>
+  </nav>
+  <form id="goto" class="goto"><input id="gotoSym" placeholder="Open any NSE symbol… e.g. DIFFNKG" autocomplete="off"><button>Open</button></form>
+</header>
+
+<main>
+<!-- ================= SCANNER ================= -->
+<section id="view-scanner" class="view active">
+  <div class="toolbar">
+    <div class="meta" id="scanMeta">Loading…</div>
+    <div class="spacer"></div>
+    <select id="runUniverse" title="Which stocks to scan">
+      <option value="new">Listed in last 24 months</option>
+      <option value="all">All NSE stocks (slow)</option>
+    </select>
+    <button id="runScan" class="primary">Run new scan</button>
+    <button id="runBacktest">Run backtest</button>
+  </div>
+  <pre id="jobLog" class="joblog hidden"></pre>
+
+  <div class="market" id="marketBox"></div>
+  <div class="cards" id="summaryCards"></div>
+
+  <div class="filters">
+    <input id="fSearch" placeholder="Search symbol or name">
+    <select id="fPattern">
+      <option value="">All patterns</option>
+      <option value="cup_handle">Cup &amp; Handle</option>
+      <option value="ipo_base">IPO Base</option>
+      <option value="vcp">VCP</option>
+      <option value="flag">Bull Flag</option>
+      <option value="listing_high">Listing-day high</option>
+      <option value="first_week">First-week high</option>
+      <option value="issue_reclaim">Issue-price reclaim</option>
+      <option value="none">No pattern</option>
+    </select>
+    <select id="fStatus">
+      <option value="">Any status</option>
+      <option value="breakout">Breakout (last 10 days)</option>
+      <option value="near_pivot">Near pivot</option>
+      <option value="forming">Forming</option>
+    </select>
+    <select id="fAction">
+      <option value="">Any action</option>
+      <option value="BUY_ZONE">Buy zone now</option>
+      <option value="GET_READY">Get ready (within 5%)</option>
+      <option value="WATCH">Watch</option>
+      <option value="EXTENDED">Extended – don't chase</option>
+    </select>
+    <select id="fRisk">
+      <option value="">Any risk</option>
+      <option value="Low">Low risk only</option>
+      <option value="Medium">Low + Medium</option>
+      <option value="High">High risk only</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="fWatch"> ★ Watchlist only</label>
+    <label class="chk"><input type="checkbox" id="fHasPattern" checked> Only stocks with a pattern</label>
+    <span class="count" id="rowCount"></span>
+  </div>
+
+  <div class="tablewrap">
+  <table id="scanTable">
+    <thead><tr>
+      <th></th>
+      <th data-sort="symbol">Stock</th>
+      <th data-sort="listing_date">Listed</th>
+      <th data-sort="close" class="num">Close</th>
+      <th data-sort="chg_1d" class="num">1D</th>
+      <th data-sort="chg_1m" class="num">1M</th>
+      <th data-sort="rs" class="num" title="Relative strength 1-99 inside the scanned group">RS</th>
+      <th>Pattern</th>
+      <th data-sort="action_rank" title="What to do now, from the trade plan">Action</th>
+      <th data-sort="edge_rank" title="Decision check from IPO + company facts: High · Normal · Low · Wait · Avoid">Edge</th>
+      <th data-sort="score" class="num">Score</th>
+      <th data-sort="dist" class="num" title="How far the price is from the buy point">To pivot</th>
+      <th data-sort="risk" class="num" title="Manipulation-risk score">Risk</th>
+      <th data-sort="tv" class="num" title="Average daily traded value, ₹ crore">Liquidity</th>
+    </tr></thead>
+    <tbody></tbody>
+  </table>
+  </div>
+</section>
+
+<!-- ================= CHART ================= -->
+<section id="view-chart" class="view">
+  <div id="chartEmpty" class="empty">Pick a stock from the Scanner, or type a symbol at the top.</div>
+  <div id="chartBox" class="hidden">
+    <div class="stockhead">
+      <div>
+        <h1 id="cName"></h1>
+        <div class="sub" id="cSub"></div>
+      </div>
+      <div class="spacer"></div>
+      <button id="cStar" class="star" title="Add to watchlist">☆ Watch</button>
+      <a id="cTV" target="_blank" rel="noopener" class="btnlink">TradingView ↗</a>
+    </div>
+    <div class="chartgrid">
+      <div class="chartcol">
+        <div class="legend">
+          <span><i class="sw" style="background:#2563eb"></i>50-day avg</span>
+          <span><i class="sw" style="background:#f59e0b"></i>200-day avg</span>
+          <span><i class="sw dash" style="border-color:#7c3aed"></i>Selected pattern</span>
+          <span><i class="sw" style="background:#16a34a"></i>Pivot (buy point)</span>
+          <span><i class="sw" style="background:#dc2626"></i>Stop</span>
+          <span><i class="sw" style="background:#0891b2"></i>Targets</span>
+          <span><i class="sw" style="background:#6b7280"></i>IPO price</span>
+          <span><i class="sw sq" style="background:#d97706"></i>Lock-in unlock</span>
+          <span class="legsel" id="legSel"></span>
+        </div>
+        <div id="chart"></div>
+        <details id="ipoBox" class="drop"><summary>IPO details &amp; lock-in calendar <span id="ipoSum" class="dsum"></span></summary><div id="ipoBody" class="dbody"></div></details>
+        <details id="coBox" class="drop"><summary>About the company <span id="coSum" class="dsum"></span></summary><div id="coBody" class="dbody"></div></details>
+      </div>
+      <aside class="side">
+        <h3>Trade plan <small>(entry · stop · exit)</small></h3>
+        <div id="cPlan"></div>
+        <h3>Current setups</h3>
+        <div id="cPatterns"></div>
+        <h3>Manipulation-risk check</h3>
+        <div id="cRisk"></div>
+        <h3>Past breakouts <small>(what happened next)</small></h3>
+        <div id="cHistory"></div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MY TRADES ================= -->
+<section id="view-trades" class="view">
+  <div class="toolbar">
+    <div class="meta" id="trMeta">Trades you actually took. Each day the app checks them against the exit rules and tells you what to do.</div>
+    <div class="spacer"></div>
+    <label class="chk">Capital ₹ <input id="setCapital" type="number" min="1000" step="1000" style="width:120px"></label>
+    <label class="chk">Risk per trade % <input id="setRisk" type="number" min="0.25" max="5" step="0.25" style="width:70px"></label>
+    <button id="trRefresh">Refresh prices</button>
+    <button id="trAdd" class="primary">+ Add a trade</button>
+  </div>
+  <div class="cards" id="trCards"></div>
+  <h3 class="sect">Open trades</h3>
+  <div id="trOpen"></div>
+  <h3 class="sect">Closed trades</h3>
+  <div class="tablewrap"><table id="trClosed"><thead><tr>
+    <th>Stock</th><th>Bought</th><th class="num">Buy</th><th class="num">Qty</th><th>Sold</th><th class="num">Sell</th>
+    <th class="num">P&amp;L</th><th class="num">Return</th><th></th>
+  </tr></thead><tbody></tbody></table></div>
+</section>
+
+<!-- ================= BACKTEST ================= -->
+<section id="view-backtest" class="view">
+  <div class="toolbar"><div class="meta" id="btMeta"></div></div>
+  <div class="explain" id="btRules"></div>
+  <div class="tablewrap"><table id="btGroups"><thead>
+    <tr><th rowspan="2">Group</th><th colspan="3" class="grp">Simple: +20% target / −8% stop</th>
+        <th colspan="4" class="grp">Full plan: buy zone, half at +20%, trail the rest</th></tr>
+    <tr><th class="num">Trades</th><th class="num">Win rate</th><th class="num">Avg return</th>
+        <th class="num">Trades</th><th class="num">Win rate</th><th class="num">Avg return</th><th class="num">Avg days</th></tr>
+  </thead><tbody></tbody></table></div>
+  <div class="explain" id="btTake"></div>
+  <h3 class="sect">IPO facts &amp; early-listing setups <small class="muted">(new groups; the table above is unchanged)</small></h3>
+  <div id="btIpo"></div>
+  <div class="explain" id="btIpoTake"></div>
+  <h3 class="sect">All trades</h3>
+  <div class="filters">
+    <select id="btFilter"><option value="">All patterns</option><option value="cup_handle">Cup &amp; Handle</option><option value="ipo_base">IPO Base</option><option value="first_week">First-week high</option><option value="issue_reclaim">Issue-price reclaim</option><option value="listing_high">Listing-day high</option></select>
+    <span class="count" id="btCount"></span>
+  </div>
+  <div class="tablewrap"><table id="btTrades"><thead><tr>
+    <th>Stock</th><th>Pattern</th><th>Breakout</th><th class="num">Entry</th>
+    <th class="num">Simple</th><th>Simple exit</th><th class="num">Plan</th><th>Plan exit</th>
+    <th class="num">Vol ok</th><th class="num">Market</th><th class="num">Risk</th>
+  </tr></thead><tbody></tbody></table></div>
+</section>
+
+<!-- ================= LEARN ================= -->
+<section id="view-learn" class="view learn">
+  <div class="learnnav" id="learnNav"></div>
+  <article id="learnBody"></article>
+</section>
+</main>
+
+<dialog id="buyDlg">
+  <form method="dialog" id="buyForm">
+    <h3 id="buyTitle">Record a trade</h3>
+    <p class="muted" style="margin-top:0">Fill in what you actually bought. The stop and targets come from the plan, and you can change them.</p>
+    <div class="formgrid">
+      <label>NSE symbol <input name="symbol" required></label>
+      <label>Date bought <input name="opened" type="date" required></label>
+      <label>Buy price ₹ <input name="entry" type="number" step="any" min="0.01" required></label>
+      <label>Quantity <input name="qty" type="number" step="1" min="1" required></label>
+      <label>Stop loss ₹ <input name="stop" type="number" step="any" min="0.01" required></label>
+      <label>Target 1 ₹ (sell half) <input name="t1" type="number" step="any" min="0.01" required></label>
+      <label>Target 2 ₹ <input name="t2" type="number" step="any" min="0.01" required></label>
+      <label>Notes <input name="notes" placeholder="optional"></label>
+    </div>
+    <input type="hidden" name="pattern">
+    <div class="buycalc" id="buyCalc"></div>
+    <div class="dlgbtns"><button value="cancel" formnovalidate>Cancel</button><button value="ok" class="primary" id="buySave">Save trade</button></div>
+  </form>
+</dialog>
+
+<footer>Educational tool. Patterns raise the odds, they never guarantee a result. Not investment advice. Paper-trade first and always use a stop loss.</footer>
+
+<script src="/static/vendor/lightweight-charts.js"></script>
+<script src="/static/learn.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/ipo_ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+# PatternScope
+
+A chart-pattern scanner for **newly listed NSE stocks**. Every evening it finds:
+
+| Pattern | What it is |
+|---|---|
+| **Cup & Handle** | Rounded U-shaped base, small dip (handle), breakout above the right rim |
+| **IPO Base** | First sideways base after a new listing's early high |
+| **VCP** | Pullbacks that get smaller and smaller before a breakout |
+| **Bull Flag** | Sharp run-up, then a short, calm pause |
+
+It also gives each stock a **manipulation-risk score** (NSE ASM/GSM lists, liquidity, volume spikes,
+circuit-like days, run-ups, volatility) and **backtests** every past breakout so you can see what actually works.
+
+## Entry and exit (trade plan)
+
+Every setup gets a plan (`scanner/tradeplan.py`, numbers in `PLAN` in `config.py`):
+
+| Step | Rule |
+|---|---|
+| Entry | A daily close above the pivot, volume ≥ 1.4× normal, price within 5% of the pivot (buy zone) |
+| Stop | Below the pattern low, never more than 8% under the entry |
+| Target 1 | +20%: sell half, move the stop to the entry price |
+| Rest | Sell on the first close below the 20-day average, or at target 2 (pivot + pattern height) |
+| Time stop | After 40 trading days, if up less than 5%, sell |
+| Size | Risk 1% of capital per trade, at most 25% of capital in one stock |
+
+Action badges: **Buy zone**, **Get ready** (within 5%), **Watch**, **Extended** (don't chase), **Failed**.
+A market banner (Nifty 50 vs its 50/200-day averages) warns when breakouts tend to fail.
+
+**My Trades** tab: record what you bought. Each day it shows **Hold / Book half / Exit now / Time stop**
+with the reason, plus open and booked profit/loss. Trades are stored in the `positions` table.
+
+## Run it
+
+```
+pip install -r requirements.txt
+python -m scanner.run_scan          # first time: downloads ~630 stocks, about 2 minutes
+python -m scanner.ipo               # IPO price, subscription, shareholding from NSE (~25 min first time, then monthly)
+python -m scanner.backtest          # tests every past breakout
+start.bat                           # or: python app.py, then open http://127.0.0.1:5050
+```
+
+After that, use the **Run new scan** button in the dashboard every day after 4 pm.
+
+Other scan options:
+
+```
+python -m scanner.run_scan --universe all                     # every NSE stock (slow)
+python -m scanner.run_scan --universe list --symbols DIFFNKG,SEDEMAC
+python -m scanner.run_scan --skip-download                    # re-analyse without downloading
+python -m tests.test_patterns                                 # check the detectors
+```
+
+## Online version (Render)
+
+Build command `pip install -r requirements.txt`, start command
+`gunicorn app:app --workers 1 --threads 4 --timeout 180 --bind 0.0.0.0:$PORT`.
+The database `data/patternscope.db` ships with the code. On the free plan the disk resets on every
+restart or redeploy, so scans, backtests and My Trades entries made on the live site are lost then;
+run scans locally and push the database to update the live data.
+
+## Folder map
+
+```
+config.py                  every threshold (cup depth, handle length, stop %, ...) in one place
+scanner/universe.py        NSE stock list with listing dates + ASM/GSM surveillance lists
+scanner/data.py            daily prices from Yahoo Finance, cached in data/patternscope.db
+scanner/patterns/          one file per pattern detector
+scanner/risk.py            manipulation-risk score
+scanner/run_scan.py        runs everything and saves the results
+scanner/backtest.py        simulates every past breakout (entry, stop, target) + IPO-fact groups + unlock study
+scanner/ipo.py             NSE IPO list, subscription, anchor book, lock-in (unlock) calendar
+scanner/company.py         company basics from Yahoo (sales, profit, P/E, debt), cached 7 days
+scanner/edge.py            decision check: IPO + company facts -> High/Normal/Low/Wait/Avoid + size
+scanner/patterns/early.py  first-week-high breakout, issue-price reclaim (early-listing setups)
+app.py                     Flask API + dashboard
+static/                    dashboard (Scanner, Chart, Backtest, Learn tabs)
+```
+
+## How the detectors avoid cheating
+
+Every detector walks forward through time and only uses data available on that day.
+A swing high counts only after 5 later bars confirm it. That is why the same code can be
+used for the backtest without "seeing the future".
+
+## Data sources
+
+* Prices: Yahoo Finance (`SYMBOL.NS`), free, end-of-day, sometimes has gaps.
+* Stock list + listing dates: `archives.nseindia.com/content/equities/EQUITY_L.csv`
+* Surveillance: NSE `reportASM` / `reportGSM` (NSE sometimes blocks automated calls; the old list is kept).
+* IPOs: NSE `api/public-past-issues` (issue price, dates), `api/ipo-detail` (subscription, issue size, anchor shares),
+  `api/corporate-share-holdings-master` (promoter %). Fetched politely, about one stock every few seconds.
+* Company: Yahoo Finance `Ticker.info` and income statements. Today's values only, so never used in the backtest.
+
+## IPO facts and the decision check
+
+* **IPO details dropdown** (under the chart): issue price, listing gain, subscription by category, anchor book,
+  and the lock-in calendar. Unlock dates are counted from allotment (listing minus 2 working days):
+  anchors 50% at 30 days and 50% at 90 days, pre-IPO holders and promoter shares above 20% at 6 months,
+  promoter 20% at 18 months. They are approximate; the official dates are in the exchange's lock-in notice.
+  The anchor share count is read from NSE's issue-size text, or estimated as 1.5x the QIB portion.
+* **About the company dropdown**: what the company does, key ratios, sales/profit bars, promoter holding.
+* **Decision check** (Trade plan box) and **Edge** column (Scanner): points for QIB demand, listing gain,
+  price vs IPO price, unlocks, and (small weight, untested) company facts. Levels set the position size:
+  High 100%, Normal 75%, Low 50%, Wait / Avoid 0. Weights are in `config.EDGE`.
+* **Backtest tab**: new groups by QIB demand, listing gain, above/below issue price, unlock within 14 days,
+  real IPO vs other new listing, the early-listing setups, and a study of price moves around every unlock.
+
+## Ideas for next steps
+
+1. Add promoter pledges, and read exact lock-in dates from the exchange notices.
+2. Add a market-trend filter: skip breakouts when Nifty is below its 50-day average.
+3. Daily alert (email or Telegram) for new breakouts on your watchlist.
+4. SME stocks (`SME_EQUITY_L.csv`) as a separate universe.
+5. Tune `config.py` using the Backtest tab, but check results on different time periods
+   so you don't fit the rules to the past.
+
+*Educational project. Not investment advice.*
