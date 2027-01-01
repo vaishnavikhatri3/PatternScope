@@ -304,3 +304,10 @@ tr.xtra{display:none}
 table.cmp td:first-child{color:var(--muted)}
 @media (max-width:900px){.sgrid{grid-template-columns:1fr}.strat .shero{flex-direction:column}}
 .strat .tablewrap.full{max-height:none}
+.calc .calchead{display:flex;gap:10px;align-items:flex-start}
+.calc .calchead > div{flex:1}
+.calcbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 6px;padding:8px;background:#fff;border:1px solid var(--line);border-radius:8px}
+.calcbox label{font-size:13px;display:flex;align-items:center;gap:5px}
+.calcbox input{width:110px;padding:4px 7px}
+.calcbox label:nth-child(2) input{width:70px}
+.calcbox .small{flex-basis:100%}

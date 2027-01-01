@@ -20,12 +20,12 @@ const saveWatch = () => localStorage.setItem("ps_watch", JSON.stringify([...watc
 /* ---------------- settings: capital & risk per trade ---------------- */
 const SET = Object.assign({capital: 100000, risk: 1, maxPos: 25}, JSON.parse(localStorage.getItem("ps_settings") || "{}"));
 const saveSet = () => localStorage.setItem("ps_settings", JSON.stringify(SET));
-function size(entry, stop) {
+function size(entry, stop, capital = SET.capital, risk = SET.risk) {
   const perShare = entry - stop;
   if (!(perShare > 0)) return null;
-  const riskAmt = SET.capital * SET.risk / 100;
+  const riskAmt = capital * risk / 100;
   let qty = Math.floor(riskAmt / perShare);
-  const capQty = Math.floor(SET.capital * SET.maxPos / 100 / entry);
+  const capQty = Math.floor(capital * SET.maxPos / 100 / entry);
   const capped = qty > capQty;
   qty = Math.max(0, Math.min(qty, capQty));
   return {qty, invest: qty * entry, loss: qty * perShare, riskAmt, capped};
@@ -294,11 +294,22 @@ function renderPlan(p) {
     return;
   }
   const P = p.plan, S = size(P.entry, P.stop);
-  const calc = S ? `<div class="calc">With capital <b>${rs(SET.capital)}</b> and ${SET.risk}% risk (${rs(S.riskAmt)}):<br>
-      Buy <b>${S.qty} shares</b> ≈ <b>${rs(S.invest)}</b>${S.capped ? ` (capped at ${SET.maxPos}% of capital)` : ""}.
-      Max loss at the stop <b class="neg">${rs(S.loss)}</b> · at target 1 <b class="pos">+${rs(S.qty * (P.t1 - P.entry))}</b>
-      · at target 2 <b class="pos">+${rs(S.qty * (P.t2 - P.entry))}</b>
-      <br><a href="#" id="editSet">change capital / risk</a></div>` : "";
+  const calcText = (cap, risk) => {
+    const Z = size(P.entry, P.stop, cap, risk);
+    return `With capital <b>${rs(cap)}</b> and ${risk}% risk (${rs(Z.riskAmt)}):<br>
+      Buy <b>${Z.qty} shares</b> ≈ <b>${rs(Z.invest)}</b>${Z.capped ? ` (capped at ${SET.maxPos}% of capital)` : ""}.
+      Max loss at the stop <b class="neg">${rs(Z.loss)}</b> · at target 1 <b class="pos">+${rs(Z.qty * (P.t1 - P.entry))}</b>
+      · at target 2 <b class="pos">+${rs(Z.qty * (P.t2 - P.entry))}</b>`;
+  };
+  const calc = S ? `<div class="calc"><div class="calchead"><div id="calcTxt">${calcText(SET.capital, SET.risk)}</div>
+        <button class="sm" id="calcChg" title="Try other numbers for this stock only">Change</button></div>
+      <div class="calcbox hidden" id="calcBox">
+        <label>Capital ₹ <input id="cCap" type="number" min="1000" step="1000" value="${SET.capital}"></label>
+        <label>Risk % <input id="cRisk" type="number" min="0.1" max="10" step="0.25" value="${SET.risk}"></label>
+        <button class="sm" id="cReset">Reset</button>
+        <div class="muted small">Only for checking this stock. Your saved capital and risk stay the same.</div>
+      </div>
+      <a href="#" id="editSet">change my saved capital / risk (all stocks)</a></div>` : "";
   box.innerHTML = `<div class="plan ${P.action}">
     <span class="act ${P.action}">${esc(P.action_label)}</span> <span class="muted">${esc(p.label)}</span>
     <p class="msg">${esc(P.message)}</p>
@@ -320,6 +331,15 @@ function renderPlan(p) {
   $("#iBought").onclick = () => openBuy({symbol: STOCK.symbol, entry: Math.max(STOCK.trend.close, P.zone_low).toFixed(2),
     stop: P.stop, t1: P.t1, t2: P.t2, pattern: p.label, qty: S?.qty});
   $("#editSet")?.addEventListener("click", e => { e.preventDefault(); show("trades"); $("#setCapital").focus(); });
+  if (S) {
+    const upd = () => {
+      const cap = Math.max(0, +$("#cCap").value || 0), risk = Math.max(0, +$("#cRisk").value || 0);
+      if (cap > 0 && risk > 0) $("#calcTxt").innerHTML = calcText(cap, risk);
+    };
+    $("#calcChg").onclick = () => { const h = $("#calcBox").classList.toggle("hidden"); $("#calcChg").textContent = h ? "Change" : "Close"; if (!h) $("#cCap").focus(); };
+    $("#cCap").oninput = $("#cRisk").oninput = upd;
+    $("#cReset").onclick = () => { $("#cCap").value = SET.capital; $("#cRisk").value = SET.risk; upd(); };
+  }
 }
 
 function selectPattern(p) {
