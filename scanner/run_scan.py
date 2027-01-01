@@ -124,7 +124,10 @@ def run(universe="new", months=NEW_LISTING_MONTHS, symbols=None, skip_download=F
         log("Downloading daily prices ...")
         got = update_prices(con, list(dict.fromkeys(syms + held)) + [BENCHMARK],
                             progress=lambda i, k: log(f"  batch {i}/{k}"))
-        log(f"  prices for {len(got)} stocks (incl. {len(held)} from My Trades)")
+        st = getattr(update_prices, "last", {})
+        log(f"  prices for {len(got)} stocks (incl. {len(held)} from My Trades): "
+            f"{st.get('updated', 0)} only the new days, {st.get('new', 0)} new stocks with full history, "
+            f"{st.get('rewritten', 0)} re-downloaded after a split / bonus")
     market = market_status(con)
     log(f"Market (Nifty 50): {market['status']}")
     results = []

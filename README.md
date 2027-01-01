@@ -79,6 +79,10 @@ catches up as soon as it wakes.
 
 ## Automatic daily update
 
+Prices are saved in the database, so an update downloads only the days since the last saved day (plus a week of
+overlap to check). New stocks get their full 5 years once. If the overlap doesn't match the saved prices (a split or
+bonus makes Yahoo rewrite the whole adjusted history), that stock's history is downloaded again.
+
 Every weekday at **3:50 pm IST** the server refreshes new IPOs from NSE, downloads today's prices, runs the
 scan and re-tests Strategy 1 and 2 by itself (`scanner/daily.py`). If the server was off or asleep then, the
 update starts as soon as it is back. A banner on the Scanner tab shows it running, and the page reloads the
